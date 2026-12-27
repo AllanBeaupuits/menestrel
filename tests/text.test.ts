@@ -204,3 +204,26 @@ describe('parties à sauter', () => {
     expect(read([lines(body, '• Sel', '• Poivre', '• Thym')])).toEqual([body, 'Sel.', 'Poivre.', 'Thym.']);
   });
 });
+
+describe('signes', () => {
+  it.each([
+    ['Le mot - isolé - ici.', 'Le mot, isolé, ici.'],
+    ['Paris ‑ Lyon, puis A −.', 'Paris, Lyon, puis A.'],
+    ['Un aller-retour, c’est-à-dire peut‑être.', 'Un aller-retour, c’est-à-dire peut‑être.'],
+    ['Les sous- et sur-chauffes.', 'Les sous et sur-chauffes.'],
+    ['Il part—enfin—demain.', 'Il part, enfin, demain.'],
+    ['De 10 - 15 personnes en 2024 - 2025.', 'De 10 à 15 personnes en 2024 à 2025.'],
+    ['On a 5 - 3 = 2.', 'On a 5 moins 3 = 2.'],
+    ['Taper --aide -- ou rien.', 'Taper aide, ou rien.'],
+    ['Voir https://mon-site.fr/une-page ici.', 'Voir mon site.fr ici.'],
+    ['Noté 14/20 le 12/03, en 2024/2025.', 'Noté 14 sur 20 le 12/03, en 2024 2025.'],
+    ['Prix HT / TTC | total_brut ~ 30 § 4.', 'Prix HT, TTC, total brut environ 30 paragraphe 4.'],
+    ['Le C# et la R&D, ▶ © 2024 {x}.', 'Le C# et la R et D, 2024 x.'],
+    ['Le r´esum´e na¨ıf du gar¸con `a cˆot´e.', 'Le résumé naïf du garçon à côté.'],
+  ])('%s', (input, expected) => expect(say(input)).toBe(expected));
+
+  it('ne laisse aucun tiret isolé, dans les deux langues', () => {
+    const text = '- a - b -- c --- d – e — f − g ‐ h ‑ i ―j k- -l (m - n) « - » 3 - x -.';
+    for (const lang of ['fr', 'en']) expect(say(text, {}, lang)).not.toMatch(/(?:^|[\s«])[-‐‑‒–—―−]|[-‐‑‒–—―−](?:[\s»,.]|$)/);
+  });
+});

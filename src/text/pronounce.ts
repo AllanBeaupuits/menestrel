@@ -99,9 +99,59 @@ const ENGLISH: Rule[] = [
   [/ ?(?:→|⟶|⇒|➔) ?/g, ', '],
 ];
 
+const WORDS: Record<string, Record<'to' | 'minus' | 'over' | 'about' | 'number' | 'section' | 'and' | 'power', string>> = {
+  fr: { to: 'à', minus: 'moins', over: 'sur', about: 'environ', number: 'numéro', section: 'paragraphe', and: 'et', power: 'puissance' },
+  en: { to: 'to', minus: 'minus', over: 'over', about: 'about', number: 'number', section: 'section', and: 'and', power: 'to the power of' },
+};
+const DASH = '[-‐‑‒–—―−]';
+
+/**
+ * Aucun signe ne doit arriver nu à la voix : elle dirait « dash », « slash » ou « underscore ».
+ * Un tiret isolé devient une pause ; les traits d'union à l'intérieur des mots restent.
+ */
+function speakSymbols(text: string, lang: string): string {
+  const w = WORDS[lang] ?? WORDS.fr!;
+  const re = (pattern: string) => new RegExp(pattern, 'gu');
+  return (
+    text
+      .replace(re(`(\\d)\\s*${DASH}\\s*(?=\\d[\\d.,]*\\s*=)`), `$1 ${w.minus} `)
+      .replace(re(`(?<=\\d) ${DASH} (?=\\d)`), ` ${w.to} `)
+      .replace(re(`(?<=^|\\s)${DASH}+(?=\\s|$|[,.;:!?])`), ',')
+      .replace(/(?<=\p{L})[–‒](?=\p{L})/gu, '-')
+      .replace(/\s*[—―]\s*/g, ', ')
+      // « -mot », « sous- et sur- », « --option »
+      .replace(re(`(?<=^|\\s)${DASH}+(?=\\p{L})`), '')
+      .replace(re(`(?<=[\\p{L}\\d])${DASH}+(?=\\s|$|[,.;:!?])`), '')
+      .replace(/-{2,}/g, ', ')
+
+      .replace(/(?<![\d/])((?:1[89]|20)\d{2})\/((?:1[89]|20)\d{2})(?![\d/])/g, '$1 $2')
+      // « 14/20 » est une note, mais « le 12/03 » une date. En anglais, le moteur s'en sort seul.
+      .replace(/(?<![\d/.,]|\b(?:le|du|au|dès|avant|après) )(\d{1,3})\/(\d{1,3})(?![\d/])/g, (all, a, b) => (lang === 'en' ? all : `${a} ${w.over} ${b}`))
+      .replace(/(?<=\p{L})\/(?=\p{L})/gu, ' ')
+      .replace(/\s\/+\s/g, ', ')
+
+      .replace(/(\w)\s?\^\s?(?=[\w-])/g, `$1 ${w.power} `)
+      .replace(/~\s?(?=\d)/g, `${w.about} `)
+      .replace(/#\s?(?=\d)/g, `${w.number} `)
+      .replace(/§+\s?(?=\d)/g, `${w.section} `)
+      .replace(/(?<=\p{L})&(?=\p{L})/gu, ` ${w.and} `)
+      .replace(/\s[|¦‖]+\s/g, ', ')
+      // « C# » se dit ; partout ailleurs, ces signes ne sont que de la mise en forme.
+      .replace(/(?<![A-Z])#/g, ' ')
+      .replace(/[_|¦‖\\^~`<>{}§¶†‡¤¨¯¸´ˆ˜]/g, ' ')
+      .replace(/(?!°)[\p{So}\p{Co}\p{Cn}\p{Sk}]/gu, ' ')
+      // Filet de sécurité : hors d'un mot ou d'un nombre négatif, plus aucun tiret ne passe.
+      .replace(re(`(?<![\\p{L}\\p{N}])${DASH}+(?!\\p{N})|${DASH}+(?![\\p{L}\\p{N}])`), ', ')
+      .replace(/\s+([,.;:!?])/g, (all, mark) => (mark === ',' || mark === '.' ? mark : all))
+      .replace(/([,;:])(?:\s*,)+/g, '$1')
+      .replace(/,\s*(?=[.;:!?])/g, '')
+      .replace(/^[\s,]+/, '')
+  );
+}
+
 export function pronounce(text: string, lang: string): string {
   for (const [pattern, by] of lang === 'en' ? ENGLISH : FRENCH) {
     text = typeof by === 'string' ? text.replace(pattern, by) : text.replace(pattern, (...groups) => by(...(groups as string[])));
   }
-  return text.replace(/ {2,}/g, ' ');
+  return speakSymbols(text, lang).replace(/ {2,}/g, ' ');
 }

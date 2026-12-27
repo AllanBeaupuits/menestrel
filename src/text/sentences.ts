@@ -1,3 +1,4 @@
+import { joinAccents } from './accents';
 import { skippedAsides, speakAsides, withoutRanges } from './asides';
 import type { DocText } from './layout';
 import { pronounce } from './pronounce';
@@ -39,7 +40,7 @@ export function splitSentences(doc: DocText, lang: string, options: ReadingOptio
       const before = prev && text.slice(...prev);
       // Un point dans une parenthèse sautée ne termine pas la phrase qui l'entoure.
       const inSkipped = skipped.some(([start, end]) => start < index && index < end);
-      if (prev && (inSkipped || ABBREVIATION.test(before!) || LIST_NUMBER.test(before!) || /^\p{Ll}/u.test(segment))) {
+      if (prev && (inSkipped || ABBREVIATION.test(before!) || LIST_NUMBER.test(before!) || /^[´`¨ˆ¸˜]?\p{Ll}/u.test(segment))) {
         prev[1] = index + segment.length;
       } else pieces.push([index, index + segment.length]);
     }
@@ -85,7 +86,7 @@ function splitLong(text: string, from: number, to: number): [number, number][] {
 
 /** Prépare une phrase pour la voix. Vide s'il n'y a rien à dire. */
 export function toSpeech(raw: string, lang = 'fr', clean = true, last = true): string {
-  let t = raw
+  let t = joinAccents(raw)
     // Certaines polices codent leurs espaces, ou des lettres inconnues, par des caractères de contrôle.
     .replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F\uE000-\uF8FF\uFFFD-\uFFFF]/g, ' ')
     // Titres aux lettres écartées : « T I T R E ».
@@ -99,7 +100,7 @@ export function toSpeech(raw: string, lang = 'fr', clean = true, last = true): s
     // Adresses groupées et marques d'affiliation des articles : « {a,b}@labo.fr », « Dupont∗† ».
     t = t.replace(/\{[^{}]{1,300}\}\s?@\S+/g, '').replace(/(?<=\p{L}{3})[∗*†‡§¶#$+]+(?=[\s,;.]|$)/gu, '');
     // Une adresse coupée en fin de ligne reprend après l'espace : « /page? v=2 ».
-    t = t.replace(/https?:\/\/(?:www\.)?([^\s/)]+)[^\s)]*(?:(?<=[/?&=_-])\s[^\s)]*[/?&=][^\s)]*)*/g, '$1');
+    t = t.replace(/https?:\/\/(?:www\.)?([^\s/)]+)[^\s)]*(?:(?<=[/?&=_-])\s[^\s)]*[/?&=][^\s)]*)*/g, (_, site: string) => site.replaceAll('-', ' '));
   }
   t = speakAsides(t.replace(/\s+/g, ' '), lang).replace(/\s+([,.])/g, '$1').replace(/^[\s,;:.]+/, '').trim();
   t = pronounce(t, lang).trim();

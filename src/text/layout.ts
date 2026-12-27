@@ -1,6 +1,8 @@
 // Transforme les morceaux de texte positionnés d'un PDF en un texte continu et lisible à
 // voix haute, tout en gardant la correspondance caractère par caractère avec la page.
 
+import { joinAccents } from './accents';
+
 export interface RawItem {
   str: string;
   /** Position dans la page à l'échelle 1 : x à gauche, y (ligne de base) vers le bas. */
@@ -96,7 +98,7 @@ export function buildDocument(pages: RawPage[], clean = true): DocText {
     const prev = paraLines.at(-1);
     if (!prev || startsParagraph(paraLines, line, gaps[line.page] ?? 0)) {
       closePara();
-    } else if (/\p{L}[-‐‑\u00AD]$/u.test(text) && /^\s*\p{Ll}/u.test(line.text)) {
+    } else if (/\p{L}[-‐‑\u00AD]$/u.test(text) && /^\s*[´`¨ˆ¸˜]?\p{Ll}/u.test(line.text)) {
       if (!keepsHyphen(text, line.text, words)) {
         text = text.slice(0, -1);
         const last = runs.at(-1);
@@ -285,7 +287,7 @@ const LEADERS = /(?:[.·…]\s?){4,}\s*(?:\d+|[ivxlc]+)\s*$/iu;
 function dropContents(lines: Line[]): Line[] {
   const dropped = new Set(lines.filter((l) => LEADERS.test(l.text)));
   lines.forEach((line, at) => {
-    if (!CONTENTS.test(line.text)) return;
+    if (!CONTENTS.test(joinAccents(line.text))) return;
     // « Chapitre 1 », en grand juste après le sommaire, n'en est pas une ligne.
     const size = 1.25 * (lines[at + 1]?.h ?? 0);
     const entry = (l: Line | undefined) => l !== undefined && l.h < size && (LEADERS.test(l.text) || /\s\d{1,4}\s*$/.test(l.text));
@@ -301,7 +303,7 @@ const BIBLIOGRAPHY = /^\W*(?:[\dIVX]+[.)]?\s*)?(?:r[ée]f[ée]rences?(?: bibliog
 
 /** Retire la bibliographie, à condition que ce qui suit le titre ressemble bien à des références. */
 function dropBibliography<T extends Para>(paras: T[], text: string): T[] {
-  const say = (p: T) => text.slice(p.start, p.end);
+  const say = (p: T) => joinAccents(text.slice(p.start, p.end));
   const isEntry = (p: T) => /^\s*\[[\w+]+\]|\b(?:1[89]|20)\d{2}\b|https?:|doi/iu.test(say(p));
   const dropped = new Set<T>();
   paras.forEach((para, at) => {

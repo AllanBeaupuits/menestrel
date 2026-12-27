@@ -4,6 +4,7 @@ import { isInstalled, listVoices, voiceLabel } from '../shared/models';
 import { showLocalKeys } from '../shared/keys';
 import type { Command, FromEngine, Lang } from '../shared/protocol';
 import { loadSettings, saveSettings } from '../shared/settings';
+import { joinAccents } from '../text/accents';
 import { extractPages } from '../text/extract';
 import { buildDocument, type DocText, type RawPage } from '../text/layout';
 import { sentenceAt, splitSentences, type Sentence } from '../text/sentences';
@@ -91,7 +92,7 @@ const fingerprint = () => view.pdf.fingerprints[0] ?? $('titre').textContent ?? 
 async function detectLanguage(text: string): Promise<Lang> {
   // Le milieu du document en dit plus que sa couverture.
   const middle = Math.floor(text.length / 2);
-  const { languages, isReliable } = await chrome.i18n.detectLanguage(text.slice(Math.max(0, middle - 1500), middle + 1500));
+  const { languages, isReliable } = await chrome.i18n.detectLanguage(joinAccents(text.slice(Math.max(0, middle - 1500), middle + 1500)));
   const found = languages[0]?.language.slice(0, 2);
   if (found === 'en') return 'en';
   if (isReliable && found && found !== 'fr' && languages[0]!.percentage > 70) {
