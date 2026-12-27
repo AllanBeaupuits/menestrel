@@ -15,16 +15,12 @@ Aucun document ne quitte l'ordinateur. Seuls les fichiers de la voix sont télé
 
 ## Installer
 
-Il faut Chrome 151 ou plus récent, et Node 22 ou plus récent pour construire l'extension.
+Il faut Chrome 151 ou plus récent.
 
-```bash
-npm install
-npm run build
-```
-
-1. Dans `chrome://extensions`, active le **Mode développeur**, puis **Charger l'extension non empaquetée** et choisis le dossier `dist`.
-2. La page de réglages s'ouvre. Va sur la [page du modèle](https://huggingface.co/gradium/phonon-40m-fr), connecte-toi à Hugging Face et accepte les conditions.
-3. Reviens dans les réglages et appuie sur **Installer la voix** (75 Mo). Si Hugging Face refuse, télécharge à la main `config.json`, `tokenizer.json` et `model.q8.gguf`, et dépose-les au même endroit.
+1. Télécharge [`lecteur-pdf.zip`](https://github.com/AllanBeaupuits/lecteur-pdf/releases/latest/download/lecteur-pdf.zip) et décompresse-le dans un dossier que tu garderas. Le bouton « Code > Download ZIP » de GitHub ne convient pas : il ne donne que le code source.
+2. Dans `chrome://extensions`, active le **Mode développeur**, puis **Charger l'extension non empaquetée** et choisis ce dossier.
+3. La page de réglages s'ouvre. Va sur la [page du modèle](https://huggingface.co/gradium/phonon-40m-fr), connecte-toi à Hugging Face et accepte les conditions.
+4. Reviens dans les réglages et appuie sur **Installer la voix** (75 Mo). Si Hugging Face refuse, télécharge à la main `config.json`, `tokenizer.json` et `model.q8.gguf`, et dépose-les au même endroit.
 
 ## Raccourcis
 
@@ -52,12 +48,18 @@ surligne la phrase en cours         ←  l'enchaîne et dit où il en est
 
 Le moteur vit dans un document invisible partagé : un seul modèle en mémoire quel que soit le nombre d'onglets. Il se ferme quand plus aucun PDF n'est écouté.
 
+## Développer
+
+Avec Node 22 ou plus récent, `npm install` puis `npm run build` construit l'extension dans `dist`, le dossier à charger dans Chrome.
+
 ```bash
 npm test         # reconstruction du texte, phrases, son
 npm run check    # types
 npm run watch    # reconstruit à chaque modification
 npm run zip      # archive de l'extension
 ```
+
+Pour publier une version, change `version` dans `public/manifest.json` et pousse sur `main` : GitHub lance les tests, construit l'extension et ajoute `lecteur-pdf.zip` aux [Releases](https://github.com/AllanBeaupuits/lecteur-pdf/releases). Le même travail se lance à la main depuis l'onglet Actions, « Publier », « Run workflow ».
 
 ## Limites connues
 
