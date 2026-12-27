@@ -2,6 +2,7 @@
   "name": "lecteur-pdf",
   "version": "0.2.0",
   "description": "Extension Chrome qui lit les PDF à voix haute, avec une voix neuronale calculée sur l'ordinateur",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,0 +1,135 @@
+# Ménestrel, l'application Mac et Windows : plan
+
+Ménestrel est une application autonome qui lit à voix haute les PDF et les livres EPUB, avec la voix Phonon calculée sur l'ordinateur. L'extension Chrome continue d'exister sous son nom actuel : les deux partagent le même code et vivent dans ce dépôt.
+
+## Choix de départ
+
+| Sujet | Choix | Pourquoi |
+| --- | --- | --- |
+| Socle | Electron | Il embarque le moteur de Chrome : l'affichage et la voix se comportent comme dans l'extension, sur Mac comme sur Windows. Le prix est le poids, environ 100 à 150 Mo sans les voix. |
+| Installateurs | electron-builder, sur les machines de GitHub | Un `.dmg` pour Mac (Apple et Intel), un `.exe` pour Windows, sans posséder les deux ordinateurs. |
+| Signature | Aucune au début | Un avertissement s'affiche au premier lancement. Un guide illustré l'explique. |
+| Voix française | Installée à part par chaque personne, comme dans l'extension | Elle n'est jamais fournie avec l'application. On dépose ses trois fichiers, et la connexion à Hugging Face pourra venir après. |
+| Données | Tout reste sur l'ordinateur | Aucun compte, aucune mesure d'usage. |
+
+## Ce qui a été vérifié
+
+Un essai jetable avec Electron 45.8.2 (Chrome 156), sous Linux :
+
+- la page est bien isolée, ce qui permet à la voix d'utiliser plusieurs cœurs ;
+- le moteur vocal se charge et lit sa configuration ;
+- un fichier de 75 Mo, le poids de la voix, est conservé d'un lancement à l'autre ;
+- une page cachée n'est pas ralentie : on peut écouter en parcourant sa bibliothèque.
+
+Restent à vérifier dès l'étape 2 : la voix avec ses vrais fichiers, sa vitesse sur un vrai Mac et un vrai Windows, et l'ouverture d'une application non signée sur les deux.
+
+## Organisation du code
+
+Aujourd'hui, une quarantaine de lignes réparties dans 13 fichiers appellent Chrome directement. Elles passent derrière une petite couche commune, avec une version par cible.
+
+```
+src/
+  plateforme/
+    types.ts       ce que le reste du code a le droit de demander
+    chrome.ts      la version de l'extension
+    application.ts la version de l'application
+  viewer, book, reading, text, engine, shared    code commun
+app/
+  principal.ts     fenêtres, menus, fichiers, moteur vocal caché
+  pont.ts          le seul passage entre les pages et l'ordinateur
+```
+
+| Besoin | Extension | Application |
+| --- | --- | --- |
+| Réglages, positions, liste des documents | `chrome.storage.local` | Un fichier JSON dans le dossier de l'application |
+| Livres, PDF et fichiers des voix | Cache du navigateur | Le même cache, sans changement |
+| Moteur vocal | Document invisible (`offscreen`) | Page cachée |
+| Fil entre la page et le moteur | `chrome.runtime.connect` | Canal de messages d'Electron |
+| Recevoir un PDF | `chrome.mimeHandler` | Double-clic, glisser-déposer, menu Fichier |
+| Pause depuis une autre application | `⌥ P`, dans Chrome | Touche lecture du clavier |
+| Ouvrir les réglages ou un lien | Onglet Chrome | Page de l'application, ou navigateur pour un lien |
+
+`scripts/build.mjs` construit les deux cibles : `dist` pour l'extension, `dist-app` pour l'application.
+
+### Sécurité
+
+Un EPUB ou un PDF vient souvent d'Internet : les pages qui les affichent n'ont aucun accès direct à l'ordinateur.
+
+- Pages isolées et en bac à sable, sans accès à Node.
+- `pont.ts` n'expose que les quelques actions du tableau. Il transmet le contenu d'un fichier choisi, jamais un accès au disque.
+- Mêmes règles de contenu que l'extension : aucun script extérieur, et les scripts des EPUB sont déjà retirés par `render.ts`.
+- Un lien s'ouvre dans le navigateur, et seulement en `https`.
+
+## Étapes
+
+Chaque étape se termine par quelque chose qui marche. L'extension doit rester publiable à tout moment.
+
+### 1. Une base commune
+
+- Créer `src/plateforme` et y faire passer tous les appels à Chrome.
+- Donner un type unique au fil entre page et moteur, à la place de `chrome.runtime.Port`.
+- Adapter `build.mjs` aux deux cibles.
+
+**Terminé quand** l'extension fonctionne exactement comme avant : les 114 tests passent, un PDF et un EPUB s'ouvrent dans Chrome.
+
+### 2. Le prototype
+
+- La fenêtre, sa barre de titre sur Mac et sur Windows, le moteur vocal caché.
+- Ouvrir un PDF ou un EPUB par le menu ou en le déposant, puis l'écouter avec le surlignage.
+- Installer la voix française avec ses trois fichiers, la voix anglaise toute seule.
+- Retirer de la page PDF ce qui n'a de sens que dans Chrome (« Lecteur de Chrome », impression).
+- Construire les installateurs sur GitHub, à chaque demande.
+
+**Terminé quand** un document s'écoute du début à la fin sur un vrai Mac et sur un vrai Windows. C'est le point de décision : on essaie, puis on choisit de continuer ou non.
+
+### 3. La bibliothèque
+
+- Ranger les PDF avec les livres : `library.ts` accepte les deux, et reprend les livres déjà présents.
+- Dessiner la première page d'un PDF comme couverture.
+- « Reprendre » : enregistrer avec la position la phrase lue, le chapitre et le temps restant.
+- Filtres Tout, Livres et PDF, recherche par titre et auteur.
+- Garder le document ouvert en revenant à la bibliothèque, avec la barre d'écoute en bas.
+
+**Terminé quand** l'application, fermée puis rouverte, propose la bonne phrase et reprend la lecture à cet endroit.
+
+### 4. À sa place sur l'ordinateur
+
+- Double-clic sur un fichier, « Ouvrir avec », documents récents, une seule fenêtre à la fois.
+- Guide pour choisir l'application par défaut. Ni Windows ni Mac ne laissent Electron le faire à la place de la personne.
+- Menus et raccourcis habituels de chaque système, touche lecture du clavier.
+- Mini-lecteur toujours au premier plan.
+- Mode sombre, taille et position de la fenêtre conservées.
+
+**Terminé quand** un double-clic sur un EPUB ouvre le livre, que l'application soit déjà lancée ou non.
+
+### 5. La première version publique
+
+- Écran de premier lancement, bibliothèque vide, messages d'erreur.
+- Guide illustré pour ouvrir l'application malgré l'avertissement de Mac et de Windows.
+- Annonce d'une nouvelle version, avec un bouton pour la télécharger. L'installation automatique demande une signature sur Mac.
+- Installateurs ajoutés à la même Release que l'extension, avec le même numéro de version.
+- README réorganisé : l'application d'un côté, l'extension de l'autre.
+
+**Terminé quand** quelqu'un qui ne connaît pas le projet l'installe et écoute un livre sans aide.
+
+### 6. Ensuite, selon l'accueil
+
+- Bouton « Se connecter avec Hugging Face », à la place des trois fichiers.
+- Microsoft Store : inscription gratuite pour un particulier, et signature comprise.
+- Compte développeur Apple, environ 99 $ par an, si l'application sert vraiment sur Mac.
+
+## Vérifications
+
+- Les tests actuels, communs aux deux cibles.
+- Des tests qui lancent la vraie application sur les machines Linux, Mac et Windows de GitHub : ouvrir un PDF, ouvrir un EPUB, avancer d'une phrase, fermer et reprendre.
+- Une phrase calculée avec la voix anglaise, qui se télécharge sans compte, pour mesurer la vitesse sur chaque système.
+- À la main, sur de vrais ordinateurs : l'installation, l'avertissement de sécurité, le son, la touche lecture.
+
+## Risques
+
+| Risque | Réponse |
+| --- | --- |
+| Mac déclare l'application « endommagée » au lieu de proposer de l'ouvrir | Lui donner une signature locale, gratuite, qu'electron-builder sait poser. À vérifier à l'étape 2. |
+| L'installation de la voix décourage | Un écran de premier lancement qui guide pas à pas et dit quel fichier manque. Ensuite, la connexion à Hugging Face. |
+| La voix est trop lente sur un petit ordinateur | Mesurer à l'étape 2, l'annoncer dans les réglages comme le fait l'extension, essayer le calcul sur la carte graphique. |
+| Une faille d'Electron | Mettre Electron à jour à chaque version publiée. |

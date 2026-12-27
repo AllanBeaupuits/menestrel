@@ -83,6 +83,8 @@ Pour publier une version, change `version` dans `public/manifest.json` et pousse
 
 ## Voix et licences
 
+Le code de ce dépôt est sous [licence MIT](LICENSE) : tu peux le réutiliser et le modifier en gardant la mention d'auteur. Elle ne couvre ni les voix ni les bibliothèques, qui ont chacune la leur.
+
 - [Phonon 40M français](https://huggingface.co/gradium/phonon-40m-fr), de Gradium : CC BY-NC 4.0, **usage non commercial**. Ses fichiers ne sont pas dans ce dépôt et ne doivent pas y être ajoutés.
 - [Phonon 31M anglais](https://huggingface.co/gradium/phonon-31m-en) : Apache 2.0.
 - [phonon-tts](https://www.npmjs.com/package/phonon-tts) : MIT ou Apache 2.0. [pdf.js](https://github.com/mozilla/pdf.js) : Apache 2.0. [fflate](https://github.com/101arrowz/fflate) : MIT.
