@@ -1,6 +1,7 @@
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { EngineClient } from '../shared/engine-client';
 import { isFrenchInstalled, listVoices } from '../shared/models';
+import { showLocalKeys } from '../shared/keys';
 import type { Command, FromEngine, Lang } from '../shared/protocol';
 import { loadSettings, saveSettings } from '../shared/settings';
 import { extractPages } from '../text/extract';
@@ -16,6 +17,7 @@ const RATES = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5, 1.75, 2, 2.5];
 /** Débit moyen de la voix à vitesse 1, pour estimer le temps restant. */
 const CHARS_PER_SECOND = 15;
 
+showLocalKeys();
 let settings = await loadSettings();
 const view = new PdfView($<HTMLDivElement>('conteneur'));
 const id = crypto.randomUUID();
@@ -74,7 +76,7 @@ async function prepareText(): Promise<void> {
 }
 
 function split(): void {
-  sentences = splitSentences(doc, lang, settings.clean);
+  sentences = splitSentences(doc, lang, settings);
   let left = 0;
   remaining = new Array(sentences.length);
   for (let i = sentences.length - 1; i >= 0; i--) remaining[i] = left += sentences[i]!.speech.length;
@@ -302,7 +304,7 @@ chrome.storage.onChanged.addListener(async (changes) => {
   if (!changes.settings) return;
   const before = settings;
   settings = await loadSettings();
-  if (before.clean !== settings.clean) {
+  if (before.clean !== settings.clean || before.skipParens !== settings.skipParens) {
     reload(() => {
       doc = buildDocument(pages, settings.clean);
       marker?.setDocument(doc);

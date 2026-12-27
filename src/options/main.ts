@@ -4,6 +4,7 @@ import {
 } from '../shared/models';
 import type { FromEngine } from '../shared/protocol';
 import { loadSettings, saveSettings } from '../shared/settings';
+import { showLocalKeys } from '../shared/keys';
 import { mimeHandler } from '../viewer/mime';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -13,6 +14,7 @@ const SAMPLE = [
   'La phrase en cours est surlignée, et la page défile toute seule.',
 ];
 
+showLocalKeys();
 let settings = await loadSettings();
 const engine = new EngineClient(onSample, () => sampleEnded());
 
@@ -144,6 +146,10 @@ $<HTMLSelectElement>('voix').onchange = async (event) => {
 const clean = $<HTMLInputElement>('epuree');
 clean.checked = settings.clean;
 clean.onchange = async () => (settings = await saveSettings({ clean: clean.checked }));
+
+const parens = $<HTMLInputElement>('parentheses');
+parens.checked = settings.skipParens;
+parens.onchange = async () => (settings = await saveSettings({ skipParens: parens.checked }));
 
 const byDefault = $<HTMLInputElement>('defaut');
 if (mimeHandler) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildDocument, type RawItem, type RawPage } from '../src/text/layout';
-import { sentenceAt, splitSentences, toSpeech } from '../src/text/sentences';
+import { isReference } from '../src/text/asides';
+import { sentenceAt, splitSentences, toSpeech, type ReadingOptions } from '../src/text/sentences';
 
 /** Une page à partir de lignes [texte, x, y, taille]. */
 function page(lines: [string, number, number, number?][], font = 'f1'): RawPage {
@@ -9,7 +10,9 @@ function page(lines: [string, number, number, number?][], font = 'f1'): RawPage 
   }));
   return { width: 600, height: 800, items };
 }
-const read = (pages: RawPage[], lang = 'fr') => splitSentences(buildDocument(pages), lang).map((s) => s.speech);
+const read = (pages: RawPage[], lang = 'fr', options: ReadingOptions = {}) =>
+  splitSentences(buildDocument(pages), lang, options).map((s) => s.speech);
+const say = (text: string, options: ReadingOptions = {}, lang = 'fr') => read([page([[text, 50, 200]])], lang, options).join(' ');
 
 describe('mise en page', () => {
   it('recolle les lignes et les mots coupés', () => {
@@ -87,7 +90,7 @@ describe('phrases', () => {
   });
 
   it('nettoie ce qui ne se lit pas', () => {
-    expect(toSpeech('Les résultats [12, 14–16] sont sur https://www.exemple.fr/a/b?c=1')).toBe('Les résultats sont sur exemple.fr.');
+    expect(toSpeech('Les résultats sont sur https://www.exemple.fr/a/b?c=1')).toBe('Les résultats sont sur exemple.fr.');
     expect(toSpeech('Voir https://www.exemple.fr/a/b? c=1 et la suite')).toBe('Voir exemple.fr et la suite.');
     expect(toSpeech('CONCLUSION GÉNÉRALE')).toBe('Conclusion générale.');
     expect(toSpeech('L’ef\uFB01cacité')).toBe('L’efficacité.');
@@ -98,5 +101,55 @@ describe('phrases', () => {
   it('retrouve la phrase d’une position', () => {
     const s = splitSentences(buildDocument([page([['Un. Deux. Trois.', 50, 200]])]), 'fr');
     expect([0, 3, 5, 99].map((o) => sentenceAt(s, o))).toEqual([0, 1, 1, 2]);
+  });
+});
+
+describe('parenthèses', () => {
+  it.each([
+    'Dupont, 2019', 'Dupont et al., 2019', 'Dupont et al. 2019', 'Dupont et Martin, 2019, p. 12', 'Smith & Jones, 2020a',
+    'voir Dupont, 2019 ; Le Roux, 2021', 'Sorrell, 2007; Smith and Jones, 2015', 'de Vries, 1998', 'INSEE, 2021', 'Dupont, Martin et Petit, 2019',
+    'voir fig. 3', 'Figure 2', 'cf. section 2.1', 'voir la section 3', 'tableaux 1 et 2', 'p. 12', 'pp. 12–14', 'Annexe B', 'éq. 4', 'see Table 2',
+    '1', '2.3', '12a', 'n = 24', 'p < 0,05', 'ibid.', '...', 'sic', 'voir fig. 2 ; Dupont, 2019',
+  ])('saute la référence (%s)', (inside) => expect(isReference(inside)).toBe(true));
+
+  it.each([
+    'lente', 'soit 484 pieds carrés', '1945', '1914-1918', 'Paris 2024', 'Exposition universelle de 1900', 'Napoléon, mort en 1821',
+    'voir plus bas', 'environ 12 kg', 'Organisation mondiale de la santé', 'OMS', 'très fort !', 'figure imposée', 'note de service', 'page suivante',
+    'la température = 60 degrés',
+  ])('garde la précision (%s)', (inside) => expect(isReference(inside)).toBe(false));
+
+  it('saute les références sans laisser de trace', () => {
+    expect(say('Ce point est débattu (Dupont, 2019), comme le reste [12, 14–16].')).toBe('Ce point est débattu, comme le reste.');
+    expect(say('Le gain est net (voir fig. 3). Il dure (n = 24) longtemps.')).toBe('Le gain est net. Il dure longtemps.');
+    expect(say('L’effet [Sorrell, 2007] est connu.')).toBe('L’effet est connu.');
+  });
+
+  it('lit les précisions comme des incises', () => {
+    expect(say('La cuisson (lente) change la texture (parfois beaucoup).')).toBe('La cuisson, lente, change la texture, parfois beaucoup.');
+    expect(say('(Enfin) il part.')).toBe('Enfin, il part.');
+    expect(say('Il a gagné (très largement !) la course.')).toBe('Il a gagné, très largement ! la course.');
+    expect(say('Ce plan – ambitieux – échoue.')).toBe('Ce plan, ambitieux, échoue.');
+  });
+
+  it('peut tout sauter, même sur plusieurs phrases', () => {
+    const text = 'La cuisson (lente) change (voir plus bas. Ou plus haut) la texture.';
+    expect(say(text, { skipParens: true })).toBe('La cuisson change la texture.');
+    expect(say('On lit f(x) et les élève(s).', { skipParens: true })).toBe('On lit f de x et les élève.');
+  });
+
+  it('comprend les parenthèses collées et les listes', () => {
+    expect(say('Chaque dégustateur(s) est né(e) ici.')).toBe('Chaque dégustateur est né ici.');
+    expect(say('Soit f(x) la fonction.')).toBe('Soit f de x la fonction.');
+    expect(say('Let f(x) be the function.', {}, 'en')).toBe('Let f of x be the function.');
+    expect(say('a) le premier point')).toBe('a. le premier point.');
+  });
+
+  it('ne saute rien si une parenthèse est orpheline', () => {
+    expect(say('Une parenthèse ouverte (sans fin ici.')).toBe('Une parenthèse ouverte, sans fin ici.');
+    expect(say('Une fermée) sans début.')).toBe('Une fermée, sans début.');
+  });
+
+  it('garde tout quand le nettoyage est coupé, sauf les signes', () => {
+    expect(say('Débattu (Dupont, 2019) ici.', { clean: false })).toBe('Débattu, Dupont, 2019, ici.');
   });
 });

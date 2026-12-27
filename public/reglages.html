@@ -19,7 +19,7 @@
       <div id="absente" hidden>
         <p>La voix vient de Gradium. Elle est gratuite pour un usage personnel, à condition d’accepter ses conditions une fois.</p>
         <ol>
-          <li><p>Sur la page du modèle, connecte-toi à Hugging Face et accepte les conditions.</p><button id="page">Ouvrir la page du modèle</button></li>
+          <li><p>Sur la page du modèle, connecte-toi à Hugging Face, puis clique sur « Agree and access repository » pour accepter les conditions.</p><button id="page">Ouvrir la page du modèle</button></li>
           <li><p>Reviens ici et installe la voix. Elle pèse 75 Mo et reste ensuite disponible hors ligne.</p><button id="installer" class="fort">Installer la voix</button><progress id="avance" max="1" value="0" hidden></progress></li>
         </ol>
         <p id="erreur" class="alerte" role="alert" hidden></p>
@@ -44,7 +44,8 @@
 
     <section>
       <h2>Lecture</h2>
-      <label class="option"><input type="checkbox" id="epuree"><span><b>Aller à l’essentiel</b>Saute les en-têtes répétés, les numéros de page, les notes de bas de page et les références comme [12].</span></label>
+      <label class="option"><input type="checkbox" id="epuree"><span><b>Aller à l’essentiel</b>Saute les en-têtes répétés, les numéros de page, les notes de bas de page et les références comme [12], (Dupont, 2019) ou (voir fig. 3).</span></label>
+      <label class="option"><input type="checkbox" id="parentheses"><span><b>Sauter toutes les parenthèses</b>Passe aussi les précisions entre parenthèses, comme (soit 484 pieds carrés).</span></label>
       <label class="option"><input type="checkbox" id="defaut"><span><b>Ouvrir tous les PDF avec cette extension</b>Décoche pour retrouver le lecteur de Chrome sans désinstaller.</span></label>
     </section>
 

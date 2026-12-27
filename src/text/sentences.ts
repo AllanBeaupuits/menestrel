@@ -1,3 +1,4 @@
+import { skippedAsides, speakAsides, withoutRanges } from './asides';
 import type { DocText } from './layout';
 
 export interface Sentence {
@@ -17,16 +18,27 @@ const ABBREVIATION =
   /(?:^|[\s(«"'’])(?:MM?|Mmes?|Mlles?|Mrs?|Ms|Dr|Pr|Prof|Me|Ste?|pp?|figs?|cf|art|al|vol|nos?|n°|[eé]ds?|ex|env|chap|sect?|[eé]q|r[eé]f|tab|t[eé]l|av|apr|vs|e\.g|i\.e|c\.-à-d|\p{Lu})\.\s*$/iu;
 const LIST_NUMBER = /^\W*(?:\d+(?:\.\d+)*|\p{L}|[IVX]+)[.)]\s*$/u;
 
-export function splitSentences(doc: DocText, lang: string, clean = true): Sentence[] {
+export interface ReadingOptions {
+  /** Saute références, notes et adresses. */
+  clean?: boolean;
+  /** Saute tout ce qui est entre parenthèses. */
+  skipParens?: boolean;
+}
+
+export function splitSentences(doc: DocText, lang: string, options: ReadingOptions = {}): Sentence[] {
+  const { clean = true, skipParens = false } = options;
   const segmenter = new Intl.Segmenter(lang, { granularity: 'sentence' });
   const out: Sentence[] = [];
   for (const para of doc.paras) {
     const text = doc.text.slice(para.start, para.end);
+    const skipped = clean || skipParens ? skippedAsides(text, skipParens) : [];
     const pieces: [number, number][] = [];
     for (const { index, segment } of segmenter.segment(text)) {
       const prev = pieces.at(-1);
       const before = prev && text.slice(...prev);
-      if (prev && (ABBREVIATION.test(before!) || LIST_NUMBER.test(before!) || /^\p{Ll}/u.test(segment))) {
+      // Un point dans une parenthèse sautée ne termine pas la phrase qui l'entoure.
+      const inSkipped = skipped.some(([start, end]) => start < index && index < end);
+      if (prev && (inSkipped || ABBREVIATION.test(before!) || LIST_NUMBER.test(before!) || /^\p{Ll}/u.test(segment))) {
         prev[1] = index + segment.length;
       } else pieces.push([index, index + segment.length]);
     }
@@ -34,7 +46,7 @@ export function splitSentences(doc: DocText, lang: string, clean = true): Senten
     for (const [from, to] of pieces) {
       const clauses = splitLong(text, from, to);
       clauses.forEach(([a, b], i) => {
-        const speech = toSpeech(text.slice(a, b), clean, i === clauses.length - 1);
+        const speech = toSpeech(withoutRanges(text, a, b, skipped), lang, clean, i === clauses.length - 1);
         if (!speech) return;
         const lead = text.slice(a, b).length - text.slice(a, b).trimStart().length;
         out.push({
@@ -71,7 +83,7 @@ function splitLong(text: string, from: number, to: number): [number, number][] {
 }
 
 /** Prépare une phrase pour la voix. Vide s'il n'y a rien à dire. */
-export function toSpeech(raw: string, clean = true, last = true): string {
+export function toSpeech(raw: string, lang = 'fr', clean = true, last = true): string {
   let t = raw
     .replace(/[\uFB00-\uFB06]/g, (c) => c.normalize('NFKC'))
     .normalize('NFC')
@@ -79,12 +91,10 @@ export function toSpeech(raw: string, clean = true, last = true): string {
     .replace(/\.{4,}|(?:\s\.){3,}|…{2,}|_{3,}/g, ', ')
     .replace(/^\s*[•◦▪‣●○■□➢✓–—-]\s*/u, '');
   if (clean) {
-    t = t
-      .replace(/\s*\[\d+(?:\s*[,;–-]\s*\d+)*\]/g, '')
-      // Une adresse coupée en fin de ligne reprend après l'espace : « /page? v=2 ».
-      .replace(/https?:\/\/(?:www\.)?([^\s/)]+)[^\s)]*(?:(?<=[/?&=_-])\s[^\s)]*[/?&=][^\s)]*)*/g, '$1');
+    // Une adresse coupée en fin de ligne reprend après l'espace : « /page? v=2 ».
+    t = t.replace(/https?:\/\/(?:www\.)?([^\s/)]+)[^\s)]*(?:(?<=[/?&=_-])\s[^\s)]*[/?&=][^\s)]*)*/g, '$1');
   }
-  t = t.replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim();
+  t = speakAsides(t.replace(/\s+/g, ' '), lang).replace(/\s+([,.])/g, '$1').replace(/^[\s,;:.]+/, '').trim();
   if (!/[\p{L}\p{N}]/u.test(t)) return '';
   // Nombres isolés d'un graphique, morceaux de formule : rien qui se comprenne à l'oreille.
   if (clean && (!/\p{L}/u.test(t) || (/^[\p{L}\s]$|[=+<>≤≥λ∑∫]/u.test(t) && !/\p{L}{4,}/u.test(t)))) return '';

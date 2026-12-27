@@ -6,11 +6,13 @@ export interface Settings {
   voices: Record<Lang, string>;
   /** Saute en-têtes, notes, références et adresses. */
   clean: boolean;
+  /** Saute tout ce qui est entre parenthèses, pas seulement les références. */
+  skipParens: boolean;
 }
 
 // La voix fournie avec le modèle français parle avec un accent anglais : on prend donc une voix
 // française du catalogue, celle des exemples de Gradium.
-export const DEFAULTS: Settings = { rate: 1, voices: { fr: 'Augustin', en: '' }, clean: true };
+export const DEFAULTS: Settings = { rate: 1, voices: { fr: 'Augustin', en: '' }, clean: true, skipParens: false };
 
 export async function loadSettings(): Promise<Settings> {
   const { settings } = (await chrome.storage.local.get('settings')) as { settings?: Partial<Settings> };

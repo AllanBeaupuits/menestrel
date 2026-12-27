@@ -30,6 +30,6 @@ select { padding: 7px 8px; border: 1px solid var(--trait); border-radius: 8px; b
 .option b { display: block; font-weight: 600; }
 
 dl { margin: 0; }
-dl div { display: grid; grid-template-columns: 110px 1fr; padding: 5px 0; }
+dl div { display: grid; grid-template-columns: 120px 1fr; padding: 5px 0; }
 dd { margin: 0; }
 kbd { display: inline-block; min-width: 24px; padding: 1px 6px; border: 1px solid var(--trait); border-bottom-width: 2px; border-radius: 5px; background: light-dark(#fff, #2c3548); font: inherit; font-size: 13px; text-align: center; }
