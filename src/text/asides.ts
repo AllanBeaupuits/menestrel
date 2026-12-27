@@ -93,9 +93,12 @@ export function speakAsides(text: string, lang: string): string {
   return (
     text
       // « élève(s) », « né(e)s » : on lit la forme simple.
-      .replace(/(\p{L}{2,})\((?:s|x|e|es|ne|nes|le|les|te|tes|trice|trices|euse|euses|ve|ves)\)s?(?!\p{L})/gu, '$1')
+      .replace(/(\p{L}{2,})\s?\((?:s|x|e|es|ne|nes|le|les|te|tes|trice|trices|euse|euses|ve|ves)\)s?(?!\p{L})/gu, '$1')
       .replace(/(?<!\p{L})(\p{L}) ?\((\p{L})\)/gu, `$1 ${FUNCTION_OF[lang] ?? 'de'} $2`)
       .replace(/^(\W*(?:\d{1,2}|\p{L}))[)\]]\s+/u, '$1. ')
+      // « [la] loi », « (X) » : une insertion ou un symbole, pas une incise.
+      .replace(/\[([^[\]]*)\]/g, '$1')
+      .replace(/\((\p{L}{1,2})\)/gu, '$1')
       .replace(/\s*[([]\s*/g, ', ')
       .replace(/\s*[)\]]\s*(?=[.,;:!?…])/g, '')
       .replace(/\s*[)\]]\s*$/g, '')

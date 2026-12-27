@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { toWav, trimSilence } from '../src/engine/audio';
-import { parseVoices } from '../src/shared/models';
+import { parseVoices, voiceLabel } from '../src/shared/models';
 
 vi.stubGlobal('chrome', {});
 const { nameOf } = await import('../src/viewer/mime');
@@ -20,8 +20,11 @@ describe('nom du document', () => {
 
 describe('catalogue des voix', () => {
   it('lit une voix par ligne et ignore le reste', () => {
-    const jsonl = '{"filename":"voices/a.safetensors","name":"Noémie","language":"fr","gender":"female"}\n\npas du json\n{"name":"sans fichier"}';
-    expect(parseVoices(jsonl).map((v) => [v.name, v.language])).toEqual([['Noémie', 'fr']]);
+    const jsonl = '{"filename":"voices/a.safetensors","name":"Noémie","language":"fr","gender":"female"}\n\npas du json\n{"name":"sans fichier"}\n{"filename":"voices/b.safetensors","name":"Freya","language":"en","locale":"en-gb","gender":"female"}\n{"filename":"voices/c.safetensors","name":"Azgorath","language":"en","locale":"characters","gender":null}';
+    expect(parseVoices(jsonl).map((v) => [v.language, voiceLabel(v)])).toEqual([
+      ['fr', 'Noémie, femme'],
+      ['en', 'Freya, femme, Royaume-Uni'],
+    ]);
   });
 });
 

@@ -6,7 +6,7 @@ Extension Chrome qui lit à voix haute les PDF ouverts dans le navigateur, avec 
 
 - Prend la place du lecteur PDF de Chrome, pour les PDF en ligne comme pour les fichiers locaux.
 - Surligne la phrase lue et fait défiler la page. Un clic sur une phrase y amène la voix.
-- Saute ce qui gêne l'écoute : en-têtes répétés, numéros de page, notes de bas de page, références comme `[12]` ou `(Dupont, 2019)`, adresses à rallonge. Peut aussi sauter toutes les parenthèses.
+- Saute ce qui gêne l'écoute : en-têtes répétés, numéros de page, notes de bas de page, sommaire, bibliographie, texte des schémas, références comme `[12]` ou `(Dupont, 2019)`, adresses à rallonge. Peut aussi sauter toutes les parenthèses.
 - Recolle les mots et les phrases coupés d'une ligne, d'une colonne ou d'une page à l'autre.
 - Règle la vitesse sans déformer la voix, retient où tu t'es arrêté dans chaque document.
 - Français et anglais, reconnus automatiquement.
@@ -21,6 +21,7 @@ Il faut Chrome 151 ou plus récent.
 2. Dans `chrome://extensions`, active le **Mode développeur**, puis **Charger l'extension non empaquetée** et choisis ce dossier.
 3. La page de réglages s'ouvre. Va sur la [page du modèle](https://huggingface.co/gradium/phonon-40m-fr), connecte-toi à Hugging Face et clique sur **Agree and access repository**.
 4. Reviens dans les réglages et appuie sur **Installer la voix** (75 Mo). Si Hugging Face refuse, télécharge à la main `config.json`, `tokenizer.json` et `model.q8.gguf`, et dépose-les au même endroit.
+5. Pour les PDF en anglais, installe aussi la **voix anglaise** (65 Mo, sans compte). Sinon, elle s'installera au premier PDF en anglais.
 
 ## Raccourcis
 
@@ -44,6 +45,7 @@ surligne la phrase en cours         ←  l'enchaîne et dit où il en est
 - `src/text/layout.ts` reconstruit un texte continu à partir des morceaux positionnés du PDF, et garde le lien entre chaque caractère et sa place sur la page. C'est là que se règlent les colonnes, notes et en-têtes.
 - `src/text/sentences.ts` découpe en phrases et prépare chacune pour la voix.
 - `src/text/asides.ts` décide quelles parenthèses sauter, et lit les autres comme des incises.
+- `src/text/pronounce.ts` écrit en toutes lettres unités, abréviations, fractions et écriture inclusive.
 - `src/engine/player.ts` prépare quatre phrases d'avance et les enchaîne.
 - `src/shared/models.ts` installe et conserve les fichiers de la voix.
 

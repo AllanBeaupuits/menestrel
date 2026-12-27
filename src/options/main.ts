@@ -1,80 +1,157 @@
 import { EngineClient } from '../shared/engine-client';
-import {
-  AccessError, fileName, importFrench, installFrench, isFrenchInstalled, listVoices, MODEL_PAGE, removeFrench,
-} from '../shared/models';
-import type { FromEngine } from '../shared/protocol';
-import { loadSettings, saveSettings } from '../shared/settings';
 import { showLocalKeys } from '../shared/keys';
+import {
+  AccessError, fileName, FRENCH_PAGE, importFiles, install, isInstalled, listVoices, remove, voiceLabel,
+} from '../shared/models';
+import type { FromEngine, Lang } from '../shared/protocol';
+import { loadSettings, saveSettings } from '../shared/settings';
 import { mimeHandler } from '../viewer/mime';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const SAMPLE = [
-  'Bonjour ! Voici la voix qui lira tes documents.',
-  'Ouvre un PDF dans Chrome, puis appuie sur Écouter.',
-  'La phrase en cours est surlignée, et la page défile toute seule.',
-];
+const SAMPLES: Record<Lang, string[]> = {
+  fr: [
+    'Bonjour ! Voici la voix qui lira tes documents.',
+    'Ouvre un PDF dans Chrome, puis appuie sur Écouter.',
+    'La phrase en cours est surlignée, et la page défile toute seule.',
+  ],
+  en: [
+    'Hello! This is the voice that will read your documents in English.',
+    'Open a PDF in Chrome, then press the play button.',
+    'The current sentence is highlighted, and the page scrolls on its own.',
+  ],
+};
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 showLocalKeys();
 let settings = await loadSettings();
-const engine = new EngineClient(onSample, () => sampleEnded());
 
-async function refresh(): Promise<void> {
-  const installed = await isFrenchInstalled();
-  $('absente').hidden = installed;
-  $('presente').hidden = !installed;
-  if (installed) await fillVoices();
+/** La partie de la page consacrée à une langue : installer, choisir, essayer, supprimer. */
+class VoicePanel {
+  readonly #section: HTMLElement;
+  #playing = false;
+
+  constructor(readonly lang: Lang) {
+    this.#section = document.querySelector<HTMLElement>(`[data-langue="${lang}"]`)!;
+    this.#get('installer').onclick = () => void this.#install();
+    this.#get('essayer').onclick = () => this.#toggleSample();
+    this.#get('supprimer').onclick = async () => {
+      if (this.#playing) engine.send({ type: 'pause' });
+      await remove(lang);
+      await this.refresh();
+    };
+    this.#get<HTMLSelectElement>('voix').onchange = async (event) => {
+      const voice = (event.target as HTMLSelectElement).value;
+      settings = await saveSettings({ voices: { ...settings.voices, [lang]: voice } });
+      if (this.#playing) engine.send({ type: 'voice', voice });
+    };
+  }
+
+  #get<T extends HTMLElement = HTMLButtonElement>(name: string): T {
+    return this.#section.querySelector<T>(`.${name}`)!;
+  }
+
+  async refresh(): Promise<void> {
+    const installed = await isInstalled(this.lang);
+    this.#get('absente').hidden = installed;
+    this.#get('presente').hidden = !installed;
+    if (!installed) return;
+    const wanted = settings.voices[this.lang];
+    let options: [string, string][] = [[wanted, wanted]];
+    try {
+      const voices = await listVoices(this.lang);
+      if (voices.length) options = voices.map((v) => [v.name, voiceLabel(v)]);
+    } catch (error) {
+      this.#get('mesure').textContent = messageOf(error);
+    }
+    this.#get('voix').replaceChildren(...options.map(([value, label]) => new Option(label, value, false, value === wanted)));
+  }
+
+  fail(text: string): void {
+    this.#get('erreur').hidden = !text;
+    this.#get('erreur').textContent = text;
+  }
+
+  async #install(): Promise<void> {
+    const button = this.#get('installer');
+    const bar = this.#get<HTMLProgressElement>('avance');
+    this.fail('');
+    button.disabled = true;
+    bar.hidden = false;
+    bar.removeAttribute('value');
+    try {
+      await install(this.lang, (loaded, total) => {
+        if (total) bar.value = loaded / total;
+        button.textContent = `${Math.round(loaded / 1e6)} Mo reçus`;
+      });
+      await this.refresh();
+    } catch (error) {
+      if (error instanceof AccessError && this.lang === 'fr') {
+        this.fail('Hugging Face refuse le téléchargement. Vérifie que tu es connecté dans ce Chrome et que tu as cliqué sur « Agree and access repository », puis réessaie. Si cela bloque encore, télécharge les trois fichiers et installe-les ci-dessous.');
+        $<HTMLDetailsElement>('main').open = true;
+      } else this.fail(`L’installation s’est arrêtée. ${messageOf(error)}`);
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Installer la voix';
+      bar.hidden = true;
+    }
+  }
+
+  // -------------------------------------------------------------- Extrait
+
+  #toggleSample(): void {
+    if (this.#playing) return engine.send({ type: 'pause' });
+    // Le moteur ne lit qu'une chose à la fois : l'autre extrait s'arrête.
+    for (const panel of panels) panel.sampleEnded();
+    this.#playing = true;
+    this.#get('essayer').textContent = 'Arrêter';
+    engine
+      .load({
+        type: 'load', doc: `extrait-${this.lang}`, title: 'Extrait', lang: this.lang, voice: settings.voices[this.lang],
+        rate: settings.rate, index: 0, sentences: SAMPLES[this.lang].map((speech) => ({ speech, pause: 250 })),
+      })
+      .catch((error) => {
+        this.sampleEnded();
+        this.#get('mesure').textContent = messageOf(error);
+      });
+  }
+
+  onState({ status, message, speed }: FromEngine): void {
+    if (message) this.#get('mesure').textContent = message;
+    if (status === 'playing' && speed) {
+      const times = speed < 10 ? speed.toFixed(1).replace('.', ',') : Math.round(speed);
+      this.#get('mesure').textContent =
+        speed > 1.5
+          ? `Cet ordinateur produit ${times} secondes de voix par seconde : l’écoute sera fluide.`
+          : `Cet ordinateur produit ${times} seconde de voix par seconde : l’écoute risque d’être hachée.`;
+    }
+    if (status === 'paused' || status === 'ended' || status === 'error' || status === 'released') this.sampleEnded();
+  }
+
+  sampleEnded(): void {
+    this.#playing = false;
+    this.#get('essayer').textContent = 'Écouter un extrait';
+  }
 }
 
-async function fillVoices(): Promise<void> {
-  const wanted = settings.voices.fr;
-  let voices: [string, string][] = [[wanted, wanted]];
-  try {
-    const gender: Record<string, string> = { female: 'femme', male: 'homme' };
-    const all = await listVoices('fr');
-    if (all.length) voices = all.map((v) => [v.name, gender[v.gender.toLowerCase()] ? `${v.name}, ${gender[v.gender.toLowerCase()]}` : v.name]);
-  } catch (error) {
-    $('mesure').textContent = messageOf(error);
-  }
-  $('voix').replaceChildren(...voices.map(([value, label]) => new Option(label, value, false, value === wanted)));
-}
+const engine = new EngineClient(
+  (state) => panels.find((p) => state.doc === `extrait-${p.lang}`)?.onState(state),
+  () => panels.forEach((p) => p.sampleEnded()),
+);
+const french = new VoicePanel('fr');
+const panels = [french, new VoicePanel('en')];
 
-// ---------------------------------------------------------------- Installation
+// ---------------------------------------------------------------- Installation manuelle du français
 
-$('page').onclick = () => void chrome.tabs.create({ url: MODEL_PAGE });
-
-$('installer').onclick = async () => {
-  const button = $<HTMLButtonElement>('installer');
-  const bar = $<HTMLProgressElement>('avance');
-  fail('');
-  button.disabled = true;
-  bar.hidden = false;
-  bar.removeAttribute('value');
-  try {
-    await installFrench((loaded, total) => {
-      if (total) bar.value = loaded / total;
-      button.textContent = `${Math.round(loaded / 1e6)} Mo reçus`;
-    });
-    await refresh();
-  } catch (error) {
-    if (error instanceof AccessError) {
-      fail('Hugging Face refuse le téléchargement. Vérifie que tu es bien connecté dans ce Chrome et que les conditions sont acceptées, puis réessaie. Si cela bloque encore, télécharge les trois fichiers et installe-les ci-dessous.');
-      $<HTMLDetailsElement>('main').open = true;
-    } else fail(`L’installation s’est arrêtée. ${messageOf(error)}`);
-  } finally {
-    button.disabled = false;
-    button.textContent = 'Installer la voix';
-    bar.hidden = true;
-  }
-};
+$('page').onclick = () => void chrome.tabs.create({ url: FRENCH_PAGE });
 
 async function take(files: Iterable<File>): Promise<void> {
-  fail('');
+  french.fail('');
   try {
-    const missing = await importFrench(files);
-    if (missing.length) return fail(`Il manque ${missing.map(fileName).join(' et ')}. Choisis les trois fichiers ensemble.`);
-    await refresh();
+    const missing = await importFiles('fr', files);
+    if (missing.length) return french.fail(`Il manque ${missing.map(fileName).join(' et ')}. Choisis les trois fichiers ensemble.`);
+    await french.refresh();
   } catch (error) {
-    fail(messageOf(error));
+    french.fail(messageOf(error));
   }
 }
 $<HTMLInputElement>('fichiers').onchange = (event) => void take((event.target as HTMLInputElement).files ?? []);
@@ -88,57 +165,6 @@ drop.ondrop = (event) => {
   event.preventDefault();
   drop.classList.remove('survol');
   void take(event.dataTransfer?.files ?? []);
-};
-
-$('supprimer').onclick = async () => {
-  await removeFrench();
-  await refresh();
-};
-
-function fail(text: string): void {
-  $('erreur').hidden = !text;
-  $('erreur').textContent = text;
-}
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
-// ---------------------------------------------------------------- Extrait
-
-let playing = false;
-$('essayer').onclick = () => {
-  if (playing) return engine.send({ type: 'pause' });
-  playing = true;
-  $('essayer').textContent = 'Arrêter';
-  void engine
-    .load({
-      type: 'load', doc: 'extrait', title: 'Extrait', lang: 'fr', voice: settings.voices.fr, rate: settings.rate, index: 0,
-      sentences: SAMPLE.map((speech) => ({ speech, pause: 250 })),
-    })
-    .catch((error) => {
-      sampleEnded();
-      $('mesure').textContent = messageOf(error);
-    });
-};
-
-function onSample({ status, message, speed }: FromEngine): void {
-  if (message) $('mesure').textContent = message;
-  if (status === 'playing' && speed) {
-    const times = speed < 10 ? speed.toFixed(1).replace('.', ',') : Math.round(speed);
-    $('mesure').textContent =
-      speed > 1.5
-        ? `Cet ordinateur produit ${times} secondes de voix par seconde : l’écoute sera fluide.`
-        : `Cet ordinateur produit ${times} seconde de voix par seconde : l’écoute risque d’être hachée.`;
-  }
-  if (status === 'paused' || status === 'ended' || status === 'error' || status === 'released') sampleEnded();
-}
-function sampleEnded(): void {
-  playing = false;
-  $('essayer').textContent = 'Écouter un extrait';
-}
-
-$<HTMLSelectElement>('voix').onchange = async (event) => {
-  const voice = (event.target as HTMLSelectElement).value;
-  settings = await saveSettings({ voices: { ...settings.voices, fr: voice } });
-  if (playing) engine.send({ type: 'voice', voice });
 };
 
 // ---------------------------------------------------------------- Options
@@ -157,4 +183,4 @@ if (mimeHandler) {
   byDefault.onchange = () => void mimeHandler!.setMimeHandlerOptions('application/pdf', { enabled: byDefault.checked });
 } else byDefault.disabled = true;
 
-await refresh();
+await Promise.all(panels.map((p) => p.refresh()));

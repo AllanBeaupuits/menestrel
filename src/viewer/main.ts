@@ -1,6 +1,6 @@
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { EngineClient } from '../shared/engine-client';
-import { isFrenchInstalled, listVoices } from '../shared/models';
+import { isInstalled, listVoices, voiceLabel } from '../shared/models';
 import { showLocalKeys } from '../shared/keys';
 import type { Command, FromEngine, Lang } from '../shared/protocol';
 import { loadSettings, saveSettings } from '../shared/settings';
@@ -68,6 +68,9 @@ async function prepareText(): Promise<void> {
     notify('Ce PDF ne contient pas de texte : c’est sans doute un document scanné.');
     return;
   }
+  // Une police sans table de caractères donne du charabia : autant prévenir.
+  const unreadable = doc.text.match(/[\u0000-\u0008\u000E-\u001F\uE000-\uF8FF\uFFFD]/g)?.length ?? 0;
+  if (unreadable > 0.2 * doc.text.length) notify('Le texte de ce PDF est codé d’une façon illisible : la lecture risque d’être incompréhensible.');
   const kept = await recallPosition(fingerprint());
   if (kept !== null) index = sentenceAt(sentences, kept);
   for (const el of ['lire', 'precedente', 'suivante', 'piste']) $<HTMLButtonElement>(el).disabled = false;
@@ -88,8 +91,14 @@ const fingerprint = () => view.pdf.fingerprints[0] ?? $('titre').textContent ?? 
 async function detectLanguage(text: string): Promise<Lang> {
   // Le milieu du document en dit plus que sa couverture.
   const middle = Math.floor(text.length / 2);
-  const { languages } = await chrome.i18n.detectLanguage(text.slice(Math.max(0, middle - 1500), middle + 1500));
-  return languages[0]?.language.startsWith('en') ? 'en' : 'fr';
+  const { languages, isReliable } = await chrome.i18n.detectLanguage(text.slice(Math.max(0, middle - 1500), middle + 1500));
+  const found = languages[0]?.language.slice(0, 2);
+  if (found === 'en') return 'en';
+  if (isReliable && found && found !== 'fr' && languages[0]!.percentage > 70) {
+    const name = new Intl.DisplayNames('fr', { type: 'language' }).of(found);
+    notify(`Ce PDF semble être en ${name}. La voix ne parle que français et anglais : elle le prononcera mal.`);
+  }
+  return 'fr';
 }
 
 function askPassword(wrong: boolean): Promise<string> {
@@ -166,7 +175,12 @@ function jump(to: number): void {
 
 function onEngine(next: FromEngine): void {
   if (next.doc !== id) return;
-  if (next.status === 'released') return release();
+  if (next.status === 'released') {
+    notify('');
+    return release();
+  }
+  // La voix vient peut-être d'être installée : la liste des timbres est à compléter.
+  if (next.status === 'playing' && $<HTMLSelectElement>('voix').length < 2) void fillVoices();
   state = next.status;
   index = next.index;
   if (state === 'error') {
@@ -175,8 +189,7 @@ function onEngine(next: FromEngine): void {
     if (next.missingVoice) notify(next.message!, 'Installer la voix', () => void chrome.runtime.openOptionsPage());
     else notify(next.message ?? 'La lecture s’est arrêtée.');
   } else {
-    if (next.message) notify(next.message);
-    else if (state === 'playing') notify('');
+    notify(next.message ?? '');
     void rememberPosition(fingerprint(), state === 'ended' ? null : sentences[index]!.start);
   }
   render();
@@ -248,18 +261,12 @@ function notify(text: string, action?: string, run?: () => void): void {
 async function fillVoices(): Promise<void> {
   const select = $<HTMLSelectElement>('voix');
   const wanted = settings.voices[lang];
-  const label = (name: string) => name || 'Voix du modèle';
-  const options = new Map<string, string>();
-  if (lang === 'en' || !wanted) options.set('', label(''));
-  if (wanted) options.set(wanted, wanted);
+  const options = new Map([[wanted, wanted]]);
   try {
-    if (lang === 'en' || (await isFrenchInstalled())) {
-      for (const v of await listVoices(lang)) options.set(v.name, v.name);
-    }
+    if (await isInstalled(lang)) for (const voice of await listVoices(lang)) options.set(voice.name, voiceLabel(voice));
   } catch {
     // Hors ligne et jamais chargée : on garde la voix en cours.
   }
-  if (lang === 'fr') options.delete('');
   select.replaceChildren(...[...options].map(([value, text]) => new Option(text, value, false, value === wanted)));
 }
 

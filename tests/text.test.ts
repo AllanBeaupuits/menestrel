@@ -50,7 +50,7 @@ describe('mise en page', () => {
       { str: '1', x: 105, y: 196, h: 6, w: 3, angle: 0, font: 'f1', eol: false },
       { str: ' de 12 m', x: 108, y: 200, h: 10, w: 40, angle: 0, font: 'f1', eol: false },
       { str: '2', x: 148, y: 196, h: 6, w: 3, angle: 0, font: 'f1', eol: true });
-    expect(read([p])).toEqual(['Une surface de 12 m2 Suite.']);
+    expect(read([p])).toEqual(['Une surface de 12 m² Suite.']);
   });
 
   it('relie chaque caractère à son morceau de page', () => {
@@ -73,7 +73,7 @@ it('reste rapide sur un livre de mille pages', () => {
 describe('phrases', () => {
   it('ne coupe pas après une abréviation', () => {
     expect(read([page([['Selon M. Dupont, voir fig. 3 et p. 12. Fin.', 50, 200]])])).toEqual([
-      'Selon M. Dupont, voir fig. 3 et p. 12.', 'Fin.',
+      'Selon M. Dupont, voir figure 3 et page 12.', 'Fin.',
     ]);
   });
 
@@ -151,5 +151,56 @@ describe('parenthèses', () => {
 
   it('garde tout quand le nettoyage est coupé, sauf les signes', () => {
     expect(say('Débattu (Dupont, 2019) ici.', { clean: false })).toBe('Débattu, Dupont, 2019, ici.');
+  });
+});
+
+describe('prononciation', () => {
+  it.each([
+    ['Cuire 2 h 30 à 85 °C avec 250 g de beurre et 1/2 citron.', 'Cuire 2 heures 30 à 85 °C avec 250 grammes de beurre et un demi citron.'],
+    ['Ouvert 8h-12h et 14h-18h.', 'Ouvert 8 heures à 12 heures et 14 heures à 18 heures.'],
+    ['Les étudiant·e·s et chaque client·e.', 'Les étudiants et chaque client.'],
+    ['Voir p. ex. le chap. 3, c.-à-d. la suite.', 'Voir par exemple le chapitre 3, c’est-à-dire la suite.'],
+    ['Il fait −5 °C, à 90 km/h.', 'Il fait moins 5 °C, à 90 kilomètres-heure.'],
+    ['Au 3e étage, 2ème porte, la 1ère fois, le 1er janvier.', 'Au troisième étage, deuxième porte, la première fois, le 1er janvier.'],
+    ['La figure 3 s’explique, la 3 l’emporte.', 'La figure 3 s’explique, la 3 l’emporte.'],
+    ['Un échange de 5 min, 12 cl, 3 Go.', 'Un échange de 5 minutes, 12 centilitres, 3 gigaoctets.'],
+    ['Pour x > 0 et n ∈ N.', 'Pour x supérieur à 0 et n appartient à N.'],
+    ['Le 12/03/2024, en 2019-2020, la version 1.2.3.', 'Le 12/03/2024, en 2019-2020, la version 1.2.3.'],
+    ['Un titre T I T R E ici.', 'Un titre TITRE ici.'],
+    ['Overview\u0002of\u0002this.', 'Overview of this.'],
+    ['Dupont∗†, Martin∗ {a,b}@labo.fr', 'Dupont, Martin.'],
+    ['Le langage C++ et la note A+.', 'Le langage C++ et la note A+.'],
+  ])('%s', (input, expected) => expect(say(input)).toBe(expected));
+
+  it('en anglais', () => {
+    expect(say('Some tools, e.g. a hammer, i.e., this one, see fig. 2.', {}, 'en')).toBe(
+      'Some tools, for example, a hammer, that is, this one, see figure 2.');
+  });
+});
+
+describe('parties à sauter', () => {
+  const lines = (...rows: ([string, number?] | string)[]) =>
+    page(rows.map((row, i) => (typeof row === 'string' ? [row, 50, 150 + i * 13] : [row[0], 50, 150 + i * 13, row[1]])));
+
+  it('le sommaire, mais pas le chapitre qui suit', () => {
+    expect(read([lines(['Sommaire', 14], 'Introduction . . . . . . . 3', 'Méthode . . . . . . . 7', 'Annexes 12', ['Chapitre 1', 20], 'Le texte.')])).toEqual([
+      'Chapitre 1.', 'Le texte.',
+    ]);
+  });
+
+  it('la bibliographie, mais pas l’annexe ni un titre trompeur', () => {
+    expect(read([lines('Voici la fin.', ['Références', 14], '[1] A. Dupont, Un titre, 2019.', '[2] B. Martin, Un autre, 2020.', ['Annexe', 14], 'Le détail.')])).toEqual([
+      'Voici la fin.', 'Annexe.', 'Le détail.',
+    ]);
+    expect(read([lines(['Références', 14], 'Les prix de référence sont fixés par le chef.')])).toEqual([
+      'Références.', 'Les prix de référence sont fixés par le chef.',
+    ]);
+  });
+
+  it('l’intérieur des schémas, mais pas une liste d’ingrédients', () => {
+    const body = 'Un vrai paragraphe assez long pour donner la taille du texte courant.';
+    const figure = page([[body, 50, 150], ['Entrée', 50, 200, 7], ['Noeud caché', 150, 240, 7], ['Sortie', 250, 280, 7], [body, 50, 330]]);
+    expect(read([figure])).toEqual([body, body]);
+    expect(read([lines(body, '• Sel', '• Poivre', '• Thym')])).toEqual([body, 'Sel.', 'Poivre.', 'Thym.']);
   });
 });

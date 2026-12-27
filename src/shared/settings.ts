@@ -2,7 +2,7 @@ import type { Lang } from './protocol';
 
 export interface Settings {
   rate: number;
-  /** Nom de la voix par langue ; vide pour la voix d'origine du modèle. */
+  /** Nom de la voix du catalogue, par langue. */
   voices: Record<Lang, string>;
   /** Saute en-têtes, notes, références et adresses. */
   clean: boolean;
@@ -12,11 +12,12 @@ export interface Settings {
 
 // La voix fournie avec le modèle français parle avec un accent anglais : on prend donc une voix
 // française du catalogue, celle des exemples de Gradium.
-export const DEFAULTS: Settings = { rate: 1, voices: { fr: 'Augustin', en: '' }, clean: true, skipParens: false };
+export const DEFAULTS: Settings = { rate: 1, voices: { fr: 'Augustin', en: 'Harper' }, clean: true, skipParens: false };
 
 export async function loadSettings(): Promise<Settings> {
   const { settings } = (await chrome.storage.local.get('settings')) as { settings?: Partial<Settings> };
-  return { ...DEFAULTS, ...settings, voices: { ...DEFAULTS.voices, ...settings?.voices } };
+  const voices = { fr: settings?.voices?.fr || DEFAULTS.voices.fr, en: settings?.voices?.en || DEFAULTS.voices.en };
+  return { ...DEFAULTS, ...settings, voices };
 }
 
 export async function saveSettings(change: Partial<Settings>): Promise<Settings> {

@@ -87,7 +87,7 @@ export class Player {
     // Les phrases devenues inutiles laissent la place à celles qu'on attend.
     this.#drop((i) => i < this.index - BEHIND || i > this.index + AHEAD);
     // On ne signale l'attente que si elle s'entend.
-    const waiting = setTimeout(() => turn === this.#turn && this.#set('buffering'), 150);
+    const waiting = setTimeout(() => turn === this.#turn && this.#wanted && this.#set('buffering'), 150);
     try {
       const clip = await this.#prepare(this.index);
       if (turn !== this.#turn) return;
@@ -182,7 +182,8 @@ export class Player {
       doc: this.doc,
       status,
       index: this.index,
-      ...(this.#message ? { message: this.#message } : {}),
+      // En pause ou en lecture, l'avancement d'un chargement n'a plus à s'afficher.
+      ...(this.#message && status !== 'paused' && status !== 'playing' ? { message: this.#message } : {}),
       ...(speed ? { speed } : {}),
       ...extra,
     });

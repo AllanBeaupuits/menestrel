@@ -14,15 +14,15 @@
     <h1>Lecteur PDF</h1>
     <p class="intro">Ouvre un PDF dans Chrome, appuie sur Écouter, et suis la phrase surlignée. Tout est calculé sur ton ordinateur : tes documents n’en sortent pas.</p>
 
-    <section>
+    <section data-langue="fr">
       <h2>Voix française</h2>
-      <div id="absente" hidden>
+      <div class="absente" hidden>
         <p>La voix vient de Gradium. Elle est gratuite pour un usage personnel, à condition d’accepter ses conditions une fois.</p>
         <ol>
           <li><p>Sur la page du modèle, connecte-toi à Hugging Face, puis clique sur « Agree and access repository » pour accepter les conditions.</p><button id="page">Ouvrir la page du modèle</button></li>
-          <li><p>Reviens ici et installe la voix. Elle pèse 75 Mo et reste ensuite disponible hors ligne.</p><button id="installer" class="fort">Installer la voix</button><progress id="avance" max="1" value="0" hidden></progress></li>
+          <li><p>Reviens ici et installe la voix. Elle pèse 75 Mo et reste ensuite disponible hors ligne.</p><button class="installer fort">Installer la voix</button><progress class="avance" max="1" value="0" hidden></progress></li>
         </ol>
-        <p id="erreur" class="alerte" role="alert" hidden></p>
+        <p class="erreur alerte" role="alert" hidden></p>
         <details id="main">
           <summary>Installer à partir de fichiers déjà téléchargés</summary>
           <label id="depot">
@@ -31,20 +31,36 @@
           </label>
         </details>
       </div>
-      <div id="presente" hidden>
+      <div class="presente" hidden>
         <div class="ligne">
-          <label>Voix <select id="voix"></select></label>
-          <button id="essayer" class="fort">Écouter un extrait</button>
-          <button id="supprimer">Supprimer la voix</button>
+          <label>Voix <select class="voix"></select></label>
+          <button class="essayer fort">Écouter un extrait</button>
+          <button class="supprimer">Supprimer</button>
         </div>
-        <p id="mesure" role="status">Le premier extrait prend quelques secondes, le temps de charger la voix.</p>
+        <p class="mesure" role="status">Le premier extrait prend quelques secondes, le temps de charger la voix.</p>
       </div>
-      <p class="note">La voix anglaise, 65 Mo, se télécharge toute seule au premier PDF en anglais.</p>
+    </section>
+
+    <section data-langue="en">
+      <h2>Voix anglaise</h2>
+      <div class="absente" hidden>
+        <p>Elle est libre et ne demande aucun compte. Elle pèse 65 Mo et reste ensuite disponible hors ligne. Sans rien faire, elle s’installera au premier PDF en anglais.</p>
+        <button class="installer fort">Installer la voix</button><progress class="avance" max="1" value="0" hidden></progress>
+        <p class="erreur alerte" role="alert" hidden></p>
+      </div>
+      <div class="presente" hidden>
+        <div class="ligne">
+          <label>Voix <select class="voix"></select></label>
+          <button class="essayer fort">Écouter un extrait</button>
+          <button class="supprimer">Supprimer</button>
+        </div>
+        <p class="mesure" role="status">Le premier extrait prend quelques secondes, le temps de charger la voix.</p>
+      </div>
     </section>
 
     <section>
       <h2>Lecture</h2>
-      <label class="option"><input type="checkbox" id="epuree"><span><b>Aller à l’essentiel</b>Saute les en-têtes répétés, les numéros de page, les notes de bas de page et les références comme [12], (Dupont, 2019) ou (voir fig. 3).</span></label>
+      <label class="option"><input type="checkbox" id="epuree"><span><b>Aller à l’essentiel</b>Saute les en-têtes, les numéros de page, les notes, le sommaire, la bibliographie, l’intérieur des schémas et les références comme [12], (Dupont, 2019) ou (voir fig. 3).</span></label>
       <label class="option"><input type="checkbox" id="parentheses"><span><b>Sauter toutes les parenthèses</b>Passe aussi les précisions entre parenthèses, comme (soit 484 pieds carrés).</span></label>
       <label class="option"><input type="checkbox" id="defaut"><span><b>Ouvrir tous les PDF avec cette extension</b>Décoche pour retrouver le lecteur de Chrome sans désinstaller.</span></label>
     </section>

@@ -68,13 +68,13 @@ const FOOTNOTE_MARK = /^\s*(?:\[?\d{1,3}\]?|[*†‡§])[\s.)]?/u;
 export function buildDocument(pages: RawPage[], clean = true): DocText {
   const lines = pages.flatMap((page, index) => linesOf(page, index));
   const body = bodySize(lines);
-  const kept = clean ? dropFootnotes(dropMargins(lines, pages, body), pages, body) : lines;
+  const kept = clean ? dropContents(dropFootnotes(dropMargins(lines, pages, body), pages, body)) : lines;
   const byPage = Map.groupBy(kept, (l) => l.page);
   const gaps = pages.map((_, i) => medianGap(byPage.get(i) ?? []));
   const words = vocabulary(kept);
 
   const runs: Run[] = [];
-  const paras: Para[] = [];
+  const paras: (Para & { label: boolean })[] = [];
   const parts: string[] = [];
   // Le paragraphe en cours est construit à part : chercher sa fin dans le texte entier serait
   // bien trop lent sur un livre.
@@ -84,7 +84,7 @@ export function buildDocument(pages: RawPage[], clean = true): DocText {
 
   const closePara = () => {
     if (text) {
-      paras.push({ start: base, end: base + text.length, heading: isHeading(paraLines, text, body) });
+      paras.push({ start: base, end: base + text.length, heading: isHeading(paraLines, text, body), label: isLabel(paraLines, text, body) });
       parts.push(text);
       base += text.length + 1;
     }
@@ -111,7 +111,8 @@ export function buildDocument(pages: RawPage[], clean = true): DocText {
     text = appendLine(text, base, line, pages[line.page]!, runs, clean);
   }
   closePara();
-  return { text: parts.join('\n'), runs, paras };
+  const full = parts.join('\n');
+  return { text: full, runs, paras: clean ? dropBibliography(dropLabels(paras), full) : paras };
 }
 
 function linesOf(page: RawPage, index: number): Line[] {
@@ -245,7 +246,8 @@ function startsParagraph(para: Line[], line: Line, gap: number): boolean {
   // Une phrase coupée par un changement de page ou de colonne continue.
   if (newColumn) return ended && /^\W*[\p{Lu}\d]/u.test(line.text);
 
-  const usual = gap || 1.2 * line.h;
+  // L'interligne du corps du texte est trop serré pour juger un titre sur plusieurs lignes.
+  const usual = Math.max(gap, 1.25 * line.h);
   if (dy > 1.45 * usual) return true;
   const right = Math.max(line.x1, ...para.slice(-6).map((l) => l.x1));
   const short = prev.x1 < right - 0.12 * (right - Math.min(prev.x0, line.x0));
@@ -254,9 +256,66 @@ function startsParagraph(para: Line[], line: Line, gap: number): boolean {
 }
 
 function isHeading(lines: Line[], text: string, body: number): boolean {
+  if (SYMBOL_BULLET.test(text) || SOFT_BULLET.test(text) && !/^\s*\d/.test(text)) return false;
   if (ENDS_SENTENCE.test(text) || /[;,]\s*$/.test(text) || text.length > 200) return false;
   return lines.every((l) => l.h > 1.1 * body) || (lines.length <= 2 && text.length < 90);
 }
+
+/** Un petit texte sans ponctuation, comme les légendes à l'intérieur d'un schéma. */
+function isLabel(lines: Line[], text: string, body: number): boolean {
+  return text.length < 40 && !ENDS_SENTENCE.test(text) && lines.every((l) => l.h < 0.95 * body);
+}
+
+/** Retire l'intérieur des schémas : au moins trois petits textes sans ponctuation à la suite. */
+function dropLabels<T extends { label: boolean }>(paras: T[]): T[] {
+  const dropped = new Set<T>();
+  for (let i = 0; i < paras.length; i++) {
+    let end = i;
+    while (end < paras.length && paras[end]!.label) end++;
+    if (end - i >= 3) paras.slice(i, end).forEach((p) => dropped.add(p));
+    i = end;
+  }
+  return paras.filter((p) => !dropped.has(p));
+}
+
+const CONTENTS = /^\s*(?:table des mati[èe]res|sommaire|(?:table of )?contents|liste? des (?:figures|tableaux)|list of (?:figures|tables))\s*$/iu;
+const LEADERS = /(?:[.·…]\s?){4,}\s*(?:\d+|[ivxlc]+)\s*$/iu;
+
+/** Retire les sommaires : l'écoute n'en a que faire. */
+function dropContents(lines: Line[]): Line[] {
+  const dropped = new Set(lines.filter((l) => LEADERS.test(l.text)));
+  lines.forEach((line, at) => {
+    if (!CONTENTS.test(line.text)) return;
+    // « Chapitre 1 », en grand juste après le sommaire, n'en est pas une ligne.
+    const size = 1.25 * (lines[at + 1]?.h ?? 0);
+    const entry = (l: Line | undefined) => l !== undefined && l.h < size && (LEADERS.test(l.text) || /\s\d{1,4}\s*$/.test(l.text));
+    let last = at;
+    // Un titre trop long passe à la ligne : on tolère deux lignes sans numéro.
+    for (let i = at + 1; i <= last + 3; i++) if (entry(lines[i])) last = i;
+    if (last - at >= 2) for (let i = at; i <= last; i++) dropped.add(lines[i]!);
+  });
+  return lines.filter((l) => !dropped.has(l));
+}
+
+const BIBLIOGRAPHY = /^\W*(?:[\dIVX]+[.)]?\s*)?(?:r[ée]f[ée]rences?(?: bibliographiques)?|bibliographie|bibliography|works cited|ouvrages cités|webographie|sitographie)\s*:?\s*$/iu;
+
+/** Retire la bibliographie, à condition que ce qui suit le titre ressemble bien à des références. */
+function dropBibliography<T extends Para>(paras: T[], text: string): T[] {
+  const say = (p: T) => text.slice(p.start, p.end);
+  const isEntry = (p: T) => /^\s*\[[\w+]+\]|\b(?:1[89]|20)\d{2}\b|https?:|doi/iu.test(say(p));
+  const dropped = new Set<T>();
+  paras.forEach((para, at) => {
+    if (!BIBLIOGRAPHY.test(say(para))) return;
+    let end = at + 1;
+    while (end < paras.length && !(paras[end]!.heading && !isEntry(paras[end]!) && say(paras[end]!).length > 3)) end++;
+    const entries = paras.slice(at + 1, end);
+    if (entries.length && entries.filter(isEntry).length >= entries.length / 2) paras.slice(at, end).forEach((p) => dropped.add(p));
+  });
+  return paras.filter((p) => !dropped.has(p));
+}
+
+const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const isRaised = (item: RawItem, line: Line) => item.h < 0.8 * line.h && item.y < line.y - 0.15 * line.h;
 
 function appendLine(text: string, base: number, line: Line, page: RawPage, runs: Run[], clean: boolean): string {
   let last: RawItem | undefined;
@@ -271,8 +330,10 @@ function appendLine(text: string, base: number, line: Line, page: RawPage, runs:
     if (last && item.str.trim() && item.x - (last.x + last.w) > 0.25 * line.h && !/\s$/.test(text) && !/^\s/.test(item.str)) {
       text += ' ';
     }
+    // « m2 » avec un 2 surélevé devient « m² », que la voix sait lire.
+    const str = isRaised(item, line) && /^\d+$/.test(item.str) ? item.str.replace(/\d/g, (d) => SUPERSCRIPT[Number(d)]!) : item.str;
     runs.push({ start: base + text.length, end: base + text.length + item.str.length - from, page: line.page, item: index, offset: from });
-    text += item.str.slice(from);
+    text += str.slice(from);
     if (item.str.trim()) last = item;
   }
   return text;
@@ -280,7 +341,7 @@ function appendLine(text: string, base: number, line: Line, page: RawPage, runs:
 
 /** Un petit chiffre surélevé après un mot est un appel de note ; après « m » ou « 10 », un exposant. */
 function isNoteCall(item: RawItem, line: Line, before: string): boolean {
-  if (item.h > 0.8 * line.h || item.y > line.y - 0.15 * line.h) return false;
+  if (!isRaised(item, line)) return false;
   if (!/^[\d,\s*†‡§]+$/.test(item.str) || !item.str.trim()) return false;
   return /(?:\p{L}{3,}|[.,;:!?»)\]”"])\s*$/u.test(before);
 }

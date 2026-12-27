@@ -1,5 +1,6 @@
 import { skippedAsides, speakAsides, withoutRanges } from './asides';
 import type { DocText } from './layout';
+import { pronounce } from './pronounce';
 
 export interface Sentence {
   start: number;
@@ -85,16 +86,23 @@ function splitLong(text: string, from: number, to: number): [number, number][] {
 /** Prépare une phrase pour la voix. Vide s'il n'y a rien à dire. */
 export function toSpeech(raw: string, lang = 'fr', clean = true, last = true): string {
   let t = raw
+    // Certaines polices codent leurs espaces, ou des lettres inconnues, par des caractères de contrôle.
+    .replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F\uE000-\uF8FF\uFFFD-\uFFFF]/g, ' ')
+    // Titres aux lettres écartées : « T I T R E ».
+    .replace(/(?<!\S)\p{L}(?: \p{L}){3,}(?!\S)/gu, (word) => word.replaceAll(' ', ''))
     .replace(/[\uFB00-\uFB06]/g, (c) => c.normalize('NFKC'))
     .normalize('NFC')
     .replace(/[\u00AD\u200B-\u200D\uFEFF]/g, '')
     .replace(/\.{4,}|(?:\s\.){3,}|…{2,}|_{3,}/g, ', ')
     .replace(/^\s*[•◦▪‣●○■□➢✓–—-]\s*/u, '');
   if (clean) {
+    // Adresses groupées et marques d'affiliation des articles : « {a,b}@labo.fr », « Dupont∗† ».
+    t = t.replace(/\{[^{}]{1,300}\}\s?@\S+/g, '').replace(/(?<=\p{L}{3})[∗*†‡§¶#$+]+(?=[\s,;.]|$)/gu, '');
     // Une adresse coupée en fin de ligne reprend après l'espace : « /page? v=2 ».
     t = t.replace(/https?:\/\/(?:www\.)?([^\s/)]+)[^\s)]*(?:(?<=[/?&=_-])\s[^\s)]*[/?&=][^\s)]*)*/g, '$1');
   }
   t = speakAsides(t.replace(/\s+/g, ' '), lang).replace(/\s+([,.])/g, '$1').replace(/^[\s,;:.]+/, '').trim();
+  t = pronounce(t, lang).trim();
   if (!/[\p{L}\p{N}]/u.test(t)) return '';
   // Nombres isolés d'un graphique, morceaux de formule : rien qui se comprenne à l'oreille.
   if (clean && (!/\p{L}/u.test(t) || (/^[\p{L}\s]$|[=+<>≤≥λ∑∫]/u.test(t) && !/\p{L}{4,}/u.test(t)))) return '';
