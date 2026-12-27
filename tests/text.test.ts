@@ -169,6 +169,12 @@ describe('prononciation', () => {
     ['Un titre T I T R E ici.', 'Un titre TITRE ici.'],
     ['Overview\u0002of\u0002this.', 'Overview of this.'],
     ['Dupont∗†, Martin∗ {a,b}@labo.fr', 'Dupont, Martin.'],
+    ['Chapitre XIV', 'Chapitre 14.'],
+    ['IV. Le départ', '4. Le départ.'],
+    ['IX', '9.'],
+    ['Acte III, scène II', 'Acte 3, scène 2.'],
+    ['Il a lu le livre avec moi. I am.', 'Il a lu le livre avec moi. I am.'],
+    ['CIVIL et MIX', 'CIVIL et MIX.'],
     ['Le langage C++ et la note A+.', 'Le langage C++ et la note A+.'],
   ])('%s', (input, expected) => expect(say(input)).toBe(expected));
 

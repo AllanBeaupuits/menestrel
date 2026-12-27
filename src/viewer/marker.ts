@@ -1,9 +1,10 @@
+import type { Surface } from '../reading/surface';
 import type { DocText, RawPage, Run } from '../text/layout';
 import type { Sentence } from '../text/sentences';
 import type { PdfView } from './pdf';
 
 /** Le surligneur : marque la phrase lue sur la page, suit la lecture, et retrouve une phrase cliquée. */
-export class Marker {
+export class Marker implements Surface {
   #current: Sentence | null = null;
   /** Vrai tant que la page doit défiler avec la voix. */
   following = true;
@@ -88,6 +89,15 @@ export class Marker {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const far = Math.abs(seen) > 3;
     container.scrollTo({ top: y - container.clientHeight * 0.3, behavior: calm || far ? 'instant' : 'smooth' });
+  }
+
+  placeOf(sentence: Sentence): string {
+    return `Page ${(this.#runs(sentence)[0]?.page ?? 0) + 1}`;
+  }
+
+  firstVisible(): number {
+    const page = this.view.viewer.currentPageNumber - 1;
+    return page > 0 ? (this.doc.runs.find((r) => r.page >= page)?.start ?? 0) : 0;
   }
 
   isVisible(sentence: Sentence): boolean {

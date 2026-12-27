@@ -1,0 +1,43 @@
+/* La page d'un livre : une seule colonne, sur le même papier que les PDF. */
+body { background: var(--papier); --papier: light-dark(#fff, #1b202b); }
+header { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding-left: 8px; }
+h1 { max-width: 46vw; text-align: center; }
+.bouton { padding: 5px 9px; border-radius: 6px; color: inherit; text-decoration: none; white-space: nowrap; }
+.bouton:hover, [aria-expanded=true] { background: var(--survol); }
+small, big { font: 600 13px Charter, Georgia, Cambria, serif; }
+big { font-size: 19px; line-height: 18px; }
+
+main { display: flex; min-height: 0; }
+#sommaire { flex: 0 0 280px; overflow: auto; padding: 14px 8px; border-right: 1px solid var(--trait); background: var(--barre); }
+#sommaire button { display: block; width: 100%; padding: 6px 10px 6px calc(10px + var(--niveau) * 14px); text-align: left; white-space: normal; }
+#sommaire [aria-current] { background: var(--surligneur); color: #1d2a44; font-weight: 600; }
+#conteneur { position: relative; inset: auto; flex: 1; min-width: 0; }
+
+#livre { max-width: 34em; margin: 0 auto; padding: 56px 28px 40vh; font: var(--taille, 19px)/1.62 Charter, 'Iowan Old Style', 'Source Serif 4', Georgia, Cambria, serif; hyphens: auto; overflow-wrap: break-word; }
+#livre section + section { margin-top: 4em; }
+#livre :is(h1, h2, h3, h4, h5, h6) { max-width: none; margin: 1.8em 0 0.7em; text-align: left; line-height: 1.25; font-weight: 600; white-space: normal; hyphens: manual; }
+#livre h1 { font-size: 1.7em; }
+#livre h2 { font-size: 1.4em; }
+#livre h3 { font-size: 1.18em; }
+#livre :is(h4, h5, h6) { font-size: 1em; }
+#livre p { margin: 0; }
+#livre p + p { text-indent: 1.4em; }
+#livre :is(blockquote, ul, ol, dl, pre, table, figure) { margin: 1.1em 0; }
+#livre blockquote { padding-left: 1.4em; }
+#livre :is(ul, ol) { padding-left: 1.5em; }
+#livre :is(header, footer) { display: block; height: auto; padding: 0; border: 0; background: none; }
+#livre img { display: block; max-width: 100%; max-height: 80vh; margin: 1em auto; }
+#livre :is(p, li, h1, h2, h3, span, a) > img:not(:only-child) { display: inline; margin: 0; vertical-align: middle; max-height: 1.6em; }
+#livre hr { width: 30%; margin: 2em auto; border: 0; border-top: 1px solid var(--trait); }
+#livre :is(sup, sub) { font-size: 0.7em; line-height: 0; }
+#livre table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 0.88em; }
+#livre :is(td, th) { padding: 0.35em 0.7em; border-bottom: 1px solid var(--trait); text-align: left; vertical-align: top; }
+#livre pre { overflow-x: auto; font-size: 0.8em; line-height: 1.45; }
+#livre figcaption { color: var(--discret); font-size: 0.86em; text-align: center; }
+::highlight(phrase) { background-color: #ffe271; color: #1d2a44; }
+.ecoute #livre section { cursor: pointer; }
+
+@media (max-width: 760px) {
+  #sommaire { position: absolute; inset: 0 auto 0 0; width: min(300px, 86vw); z-index: 2; box-shadow: 0 0 24px rgb(23 28 39 / 0.25); }
+  h1 { max-width: 30vw; }
+}

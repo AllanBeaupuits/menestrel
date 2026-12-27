@@ -4,7 +4,14 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') void chrome.runtime.openOptionsPage();
 });
 
-chrome.action.onClicked.addListener(() => void chrome.runtime.openOptionsPage());
+// L'icône ouvre la bibliothèque, ou y revient si elle est déjà ouverte.
+chrome.action.onClicked.addListener(async () => {
+  const url = chrome.runtime.getURL('livres.html');
+  const [open] = await chrome.runtime.getContexts({ contextTypes: ['TAB'] as chrome.runtime.ContextType[], documentUrls: [url] });
+  if (!open) return void chrome.tabs.create({ url });
+  await chrome.tabs.update(open.tabId, { active: true });
+  await chrome.windows.update(open.windowId, { focused: true });
+});
 
 chrome.commands.onCommand.addListener(async (name) => {
   if (name !== 'lecture-pause') return;

@@ -41,20 +41,7 @@
     <div id="avis" role="status" hidden><span></span><button hidden></button></div>
   </main>
 
-  <footer aria-label="Lecture à voix haute">
-    <input id="piste" type="range" min="0" max="0" value="0" step="1" disabled aria-label="Position dans le document">
-    <p id="ou"></p>
-    <div class="commandes">
-      <button class="icone" id="precedente" title="Phrase précédente (←)" aria-label="Phrase précédente" disabled><svg viewBox="0 0 20 20"><path d="M15 5.5v9L8 10z" class="plein"/><path d="M5.5 5.5v9"/></svg></button>
-      <button id="lire" disabled><svg viewBox="0 0 20 20"><path class="plein lecture" d="M7 4.5v11l9-5.5z"/><path class="plein arret" d="M6 4.5h3v11H6zm5 0h3v11h-3z"/></svg><span>Écouter</span></button>
-      <button class="icone" id="suivante" title="Phrase suivante (→)" aria-label="Phrase suivante" disabled><svg viewBox="0 0 20 20"><path d="M5 5.5v9l7-4.5z" class="plein"/><path d="M14.5 5.5v9"/></svg></button>
-    </div>
-    <div class="choix">
-      <label>Vitesse <select id="vitesse"></select></label>
-      <label>Voix <select id="voix"></select></label>
-      <label>Langue <select id="langue"><option value="fr">Français</option><option value="en">Anglais</option></select></label>
-    </div>
-  </footer>
+  <!-- inclure: commandes.html -->
 
   <dialog id="secret">
     <form method="dialog">

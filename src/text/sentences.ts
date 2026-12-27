@@ -20,6 +20,9 @@ const ABBREVIATION =
   /(?:^|[\s(«"'’])(?:MM?|Mmes?|Mlles?|Mrs?|Ms|Dr|Pr|Prof|Me|Ste?|pp?|figs?|cf|art|al|vol|nos?|n°|[eé]ds?|ex|env|chap|sect?|[eé]q|r[eé]f|tab|t[eé]l|av|apr|vs|e\.g|i\.e|c\.-à-d|\p{Lu})\.\s*$/iu;
 const LIST_NUMBER = /^\W*(?:\d+(?:\.\d+)*|\p{L}|[IVX]+)[.)]\s*$/u;
 
+/** Un texte continu et ses paragraphes : ce qu'il faut pour le découper en phrases. */
+export type ReadableText = Pick<DocText, 'text' | 'paras'>;
+
 export interface ReadingOptions {
   /** Saute références, notes et adresses. */
   clean?: boolean;
@@ -27,7 +30,7 @@ export interface ReadingOptions {
   skipParens?: boolean;
 }
 
-export function splitSentences(doc: DocText, lang: string, options: ReadingOptions = {}): Sentence[] {
+export function splitSentences(doc: ReadableText, lang: string, options: ReadingOptions = {}): Sentence[] {
   const { clean = true, skipParens = false } = options;
   const segmenter = new Intl.Segmenter(lang, { granularity: 'sentence' });
   const out: Sentence[] = [];
@@ -93,7 +96,7 @@ export function toSpeech(raw: string, lang = 'fr', clean = true, last = true): s
     .replace(/(?<!\S)\p{L}(?: \p{L}){3,}(?!\S)/gu, (word) => word.replaceAll(' ', ''))
     .replace(/[\uFB00-\uFB06]/g, (c) => c.normalize('NFKC'))
     .normalize('NFC')
-    .replace(/[\u00AD\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '')
     .replace(/\.{4,}|(?:\s\.){3,}|…{2,}|_{3,}/g, ', ')
     .replace(/^\s*[•◦▪‣●○■□➢✓–—-]\s*/u, '');
   if (clean) {
@@ -103,10 +106,11 @@ export function toSpeech(raw: string, lang = 'fr', clean = true, last = true): s
     t = t.replace(/https?:\/\/(?:www\.)?([^\s/)]+)[^\s)]*(?:(?<=[/?&=_-])\s[^\s)]*[/?&=][^\s)]*)*/g, (_, site: string) => site.replaceAll('-', ' '));
   }
   t = speakAsides(t.replace(/\s+/g, ' '), lang).replace(/\s+([,.])/g, '$1').replace(/^[\s,;:.]+/, '').trim();
+  const hadLetters = /\p{L}/u.test(t);
   t = pronounce(t, lang).trim();
   if (!/[\p{L}\p{N}]/u.test(t)) return '';
   // Nombres isolés d'un graphique, morceaux de formule : rien qui se comprenne à l'oreille.
-  if (clean && (!/\p{L}/u.test(t) || (/^[\p{L}\s]$|[=+<>≤≥λ∑∫]/u.test(t) && !/\p{L}{4,}/u.test(t)))) return '';
+  if (clean && (!hadLetters || (/^[\p{L}\s]$|[=+<>≤≥λ∑∫]/u.test(t) && !/\p{L}{4,}/u.test(t)))) return '';
   // Un titre tout en capitales serait lu comme un sigle.
   const letters = t.replace(/[^\p{L}]/gu, '');
   if (letters.length > 6 && letters === letters.toLocaleUpperCase()) {

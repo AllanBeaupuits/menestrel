@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Livre</title>
+  <link rel="icon" href="icons/32.png">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="mise-en-page.css">
+  <link rel="stylesheet" href="livre.css">
+  <script type="module" src="livre.js"></script>
+</head>
+<body>
+  <header>
+    <div class="groupe">
+      <a href="livres.html" class="bouton">Mes livres</a>
+      <button id="chapitres" aria-expanded="false" aria-controls="sommaire">Chapitres</button>
+    </div>
+    <h1 id="titre"></h1>
+    <div class="groupe fin">
+      <button id="moins" title="Texte plus petit" aria-label="Texte plus petit"><small>A</small></button>
+      <button id="plus" title="Texte plus grand" aria-label="Texte plus grand"><big>A</big></button>
+      <button class="icone" id="reglages" title="Réglages" aria-label="Réglages"><svg viewBox="0 0 20 20"><path d="M3.5 6.5h7m4 0h2m-13 7h2m4 0h7"/><circle cx="12.5" cy="6.5" r="2"/><circle cx="7.5" cy="13.5" r="2"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <nav id="sommaire" aria-label="Chapitres" hidden></nav>
+    <div id="conteneur" tabindex="0"><article id="livre"></article></div>
+    <button id="suivre" hidden>Revenir à la phrase lue</button>
+    <div id="avis" role="status" hidden><span></span><button hidden></button></div>
+  </main>
+  <!-- inclure: commandes.html -->
+</body>
+</html>

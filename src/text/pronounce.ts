@@ -149,7 +149,25 @@ function speakSymbols(text: string, lang: string): string {
   );
 }
 
+const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 };
+const fromRoman = (text: string) =>
+  [...text.toUpperCase()].reduce((sum, c, i, all) => sum + (ROMAN[c]! < (ROMAN[all[i + 1]!] ?? 0) ? -ROMAN[c]! : ROMAN[c]!), 0);
+const VALID_ROMAN = 'C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})';
+
+/** « Chapitre IV », ou « IV » seul en titre, se lisent « Chapitre 4 » et « 4 ». */
+function readRoman(text: string): string {
+  const named = new RegExp(
+    `(?<!\\p{L})(chapitre|chapter|partie|part|livre|book|acte|act|scène|scene|tome|volume|section|titre|annexe)(\\s+)(${VALID_ROMAN})(?![\\p{L}’'])`,
+    'giu',
+  );
+  const alone = new RegExp(`^(${VALID_ROMAN})(?=[.:]?$|[.:]\\s)`, 'u');
+  return text
+    .replace(named, (all, word: string, space: string, number: string) => (number ? word + space + fromRoman(number) : all))
+    .replace(alone, (all, number: string) => (number ? String(fromRoman(number)) : all));
+}
+
 export function pronounce(text: string, lang: string): string {
+  text = readRoman(text);
   for (const [pattern, by] of lang === 'en' ? ENGLISH : FRENCH) {
     text = typeof by === 'string' ? text.replace(pattern, by) : text.replace(pattern, (...groups) => by(...(groups as string[])));
   }

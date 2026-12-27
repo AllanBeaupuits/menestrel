@@ -30,7 +30,7 @@ export class VoiceModel {
   async #load(lang: Lang, onProgress: (message: string) => void): Promise<PhononTTS> {
     onProgress('Chargement de la voix…');
     const { PhononTTS } = (await import(chrome.runtime.getURL('vendor/phonon/index.js'))) as typeof import('phonon-tts');
-    // La voix anglaise est libre : elle s'installe d'elle-même au premier PDF en anglais.
+    // La voix anglaise est libre : elle s'installe d'elle-même au premier texte en anglais.
     if (lang === 'en' && !(await isInstalled('en'))) {
       await install('en', (loaded, total) =>
         onProgress(`Téléchargement de la voix anglaise : ${Math.round(loaded / 1e6)} sur ${Math.round(total / 1e6)} Mo`),

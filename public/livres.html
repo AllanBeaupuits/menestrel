@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Mes livres</title>
+  <link rel="icon" href="icons/32.png">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="livres.css">
+  <script type="module" src="livres.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Mes livres</h1>
+    <button id="reglages">Réglages</button>
+  </header>
+  <p id="avis" role="alert" hidden></p>
+  <main id="livres">
+    <label id="ajout">
+      <input id="fichiers" type="file" accept=".epub,application/epub+zip" multiple>
+      <b>Ajouter un livre</b>
+      <span>Choisis un EPUB, ou glisse-le n’importe où sur cette page.</span>
+    </label>
+  </main>
+  <template id="modele">
+    <article>
+      <a><span class="couverture"></span><span class="titre"></span><span class="auteur"></span></a>
+      <span class="avancee"><i></i></span>
+      <p><span class="ou"></span><button class="retirer">Retirer</button></p>
+    </article>
+  </template>
+</body>
+</html>
