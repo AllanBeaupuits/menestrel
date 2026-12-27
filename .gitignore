@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.zip
+.DS_Store
+
+# Les fichiers de la voix ne doivent jamais arriver dans le dépôt : licence CC BY-NC.
+*.gguf
+*.safetensors

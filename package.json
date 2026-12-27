@@ -1,0 +1,24 @@
+{
+  "name": "lecteur-pdf",
+  "version": "0.1.0",
+  "description": "Extension Chrome qui lit les PDF à voix haute, avec une voix neuronale calculée sur l'ordinateur",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "zip": "npm run build && cd dist && zip -qr ../lecteur-pdf.zip ."
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438",
+    "phonon-tts": "0.10.2"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

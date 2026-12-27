@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Réglages du lecteur PDF</title>
+  <link rel="icon" href="icons/32.png">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="reglages.css">
+  <script type="module" src="reglages.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Lecteur PDF</h1>
+    <p class="intro">Ouvre un PDF dans Chrome, appuie sur Écouter, et suis la phrase surlignée. Tout est calculé sur ton ordinateur : tes documents n’en sortent pas.</p>
+
+    <section>
+      <h2>Voix française</h2>
+      <div id="absente" hidden>
+        <p>La voix vient de Gradium. Elle est gratuite pour un usage personnel, à condition d’accepter ses conditions une fois.</p>
+        <ol>
+          <li><p>Sur la page du modèle, connecte-toi à Hugging Face et accepte les conditions.</p><button id="page">Ouvrir la page du modèle</button></li>
+          <li><p>Reviens ici et installe la voix. Elle pèse 75 Mo et reste ensuite disponible hors ligne.</p><button id="installer" class="fort">Installer la voix</button><progress id="avance" max="1" value="0" hidden></progress></li>
+        </ol>
+        <p id="erreur" class="alerte" role="alert" hidden></p>
+        <details id="main">
+          <summary>Installer à partir de fichiers déjà téléchargés</summary>
+          <label id="depot">
+            <input id="fichiers" type="file" multiple>
+            <span>Choisis ou dépose ici <b>config.json</b>, <b>tokenizer.json</b> et <b>model.q8.gguf</b>, les trois ensemble.</span>
+          </label>
+        </details>
+      </div>
+      <div id="presente" hidden>
+        <div class="ligne">
+          <label>Voix <select id="voix"></select></label>
+          <button id="essayer" class="fort">Écouter un extrait</button>
+          <button id="supprimer">Supprimer la voix</button>
+        </div>
+        <p id="mesure" role="status">Le premier extrait prend quelques secondes, le temps de charger la voix.</p>
+      </div>
+      <p class="note">La voix anglaise, 65 Mo, se télécharge toute seule au premier PDF en anglais.</p>
+    </section>
+
+    <section>
+      <h2>Lecture</h2>
+      <label class="option"><input type="checkbox" id="epuree"><span><b>Aller à l’essentiel</b>Saute les en-têtes répétés, les numéros de page, les notes de bas de page et les références comme [12].</span></label>
+      <label class="option"><input type="checkbox" id="defaut"><span><b>Ouvrir tous les PDF avec cette extension</b>Décoche pour retrouver le lecteur de Chrome sans désinstaller.</span></label>
+    </section>
+
+    <section>
+      <h2>Raccourcis</h2>
+      <dl>
+        <div><dt><kbd>⌥</kbd> <kbd>P</kbd></dt><dd>Écouter ou mettre en pause, même depuis un autre onglet</dd></div>
+        <div><dt><kbd>⌥</kbd> + clic</dt><dd>Lire à partir de la phrase cliquée</dd></div>
+        <div><dt><kbd>Espace</kbd></dt><dd>Pause et reprise, une fois l’écoute commencée</dd></div>
+        <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Phrase précédente ou suivante, une fois l’écoute commencée</dd></div>
+      </dl>
+    </section>
+  </main>
+</body>
+</html>

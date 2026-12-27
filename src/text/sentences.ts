@@ -1,0 +1,110 @@
+import type { DocText } from './layout';
+
+export interface Sentence {
+  start: number;
+  end: number;
+  /** Ce qui est envoyé à la voix. */
+  speech: string;
+  /** Silence après la phrase, en millisecondes. */
+  pause: number;
+}
+
+const MAX_LENGTH = 300;
+const PAUSE = { heading: 600, paragraph: 420, sentence: 170, clause: 40 };
+
+// Ces points ne terminent pas une phrase.
+const ABBREVIATION =
+  /(?:^|[\s(«"'’])(?:MM?|Mmes?|Mlles?|Mrs?|Ms|Dr|Pr|Prof|Me|Ste?|pp?|figs?|cf|art|al|vol|nos?|n°|[eé]ds?|ex|env|chap|sect?|[eé]q|r[eé]f|tab|t[eé]l|av|apr|vs|e\.g|i\.e|c\.-à-d|\p{Lu})\.\s*$/iu;
+const LIST_NUMBER = /^\W*(?:\d+(?:\.\d+)*|\p{L}|[IVX]+)[.)]\s*$/u;
+
+export function splitSentences(doc: DocText, lang: string, clean = true): Sentence[] {
+  const segmenter = new Intl.Segmenter(lang, { granularity: 'sentence' });
+  const out: Sentence[] = [];
+  for (const para of doc.paras) {
+    const text = doc.text.slice(para.start, para.end);
+    const pieces: [number, number][] = [];
+    for (const { index, segment } of segmenter.segment(text)) {
+      const prev = pieces.at(-1);
+      const before = prev && text.slice(...prev);
+      if (prev && (ABBREVIATION.test(before!) || LIST_NUMBER.test(before!) || /^\p{Ll}/u.test(segment))) {
+        prev[1] = index + segment.length;
+      } else pieces.push([index, index + segment.length]);
+    }
+    const first = out.length;
+    for (const [from, to] of pieces) {
+      const clauses = splitLong(text, from, to);
+      clauses.forEach(([a, b], i) => {
+        const speech = toSpeech(text.slice(a, b), clean, i === clauses.length - 1);
+        if (!speech) return;
+        const lead = text.slice(a, b).length - text.slice(a, b).trimStart().length;
+        out.push({
+          start: para.start + a + lead,
+          end: para.start + a + text.slice(a, b).trimEnd().length,
+          speech,
+          pause: i < clauses.length - 1 ? PAUSE.clause : PAUSE.sentence,
+        });
+      });
+    }
+    if (out.length > first) out.at(-1)!.pause = para.heading ? PAUSE.heading : PAUSE.paragraph;
+  }
+  return out;
+}
+
+/** Coupe une très longue phrase à une ponctuation, au plus près du milieu. */
+function splitLong(text: string, from: number, to: number): [number, number][] {
+  if (to - from <= MAX_LENGTH) return [[from, to]];
+  const middle = (from + to) / 2;
+  const nearest = (pattern: RegExp) => {
+    let best = -1;
+    for (const m of text.slice(from, to).matchAll(pattern)) {
+      const at = from + m.index + m[0].length;
+      if (at - from < 40 || to - at < 40) continue;
+      if (best < 0 || Math.abs(at - middle) < Math.abs(best - middle)) best = at;
+    }
+    return best;
+  };
+  let cut = nearest(/[;:]\s+/g);
+  if (cut < 0) cut = nearest(/,\s+/g);
+  if (cut < 0) cut = nearest(/\s+/g);
+  if (cut < 0) return [[from, to]];
+  return [...splitLong(text, from, cut), ...splitLong(text, cut, to)];
+}
+
+/** Prépare une phrase pour la voix. Vide s'il n'y a rien à dire. */
+export function toSpeech(raw: string, clean = true, last = true): string {
+  let t = raw
+    .replace(/[\uFB00-\uFB06]/g, (c) => c.normalize('NFKC'))
+    .normalize('NFC')
+    .replace(/[\u00AD\u200B-\u200D\uFEFF]/g, '')
+    .replace(/\.{4,}|(?:\s\.){3,}|…{2,}|_{3,}/g, ', ')
+    .replace(/^\s*[•◦▪‣●○■□➢✓–—-]\s*/u, '');
+  if (clean) {
+    t = t
+      .replace(/\s*\[\d+(?:\s*[,;–-]\s*\d+)*\]/g, '')
+      // Une adresse coupée en fin de ligne reprend après l'espace : « /page? v=2 ».
+      .replace(/https?:\/\/(?:www\.)?([^\s/)]+)[^\s)]*(?:(?<=[/?&=_-])\s[^\s)]*[/?&=][^\s)]*)*/g, '$1');
+  }
+  t = t.replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim();
+  if (!/[\p{L}\p{N}]/u.test(t)) return '';
+  // Nombres isolés d'un graphique, morceaux de formule : rien qui se comprenne à l'oreille.
+  if (clean && (!/\p{L}/u.test(t) || (/^[\p{L}\s]$|[=+<>≤≥λ∑∫]/u.test(t) && !/\p{L}{4,}/u.test(t)))) return '';
+  // Un titre tout en capitales serait lu comme un sigle.
+  const letters = t.replace(/[^\p{L}]/gu, '');
+  if (letters.length > 6 && letters === letters.toLocaleUpperCase()) {
+    t = t.toLocaleLowerCase().replace(/\p{L}/u, (c) => c.toLocaleUpperCase());
+  }
+  if (last && !/[.!?…:;,][»"”’')\]\s]*$/u.test(t)) t += '.';
+  return t;
+}
+
+/** Indice de la phrase qui contient `offset`, ou de la suivante. */
+export function sentenceAt(sentences: Sentence[], offset: number): number {
+  let lo = 0;
+  let hi = sentences.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sentences[mid]!.end <= offset) lo = mid + 1;
+    else hi = mid;
+  }
+  return Math.max(0, lo);
+}

@@ -1,0 +1,21 @@
+/* Encre bleu nuit, bureau gris froid, et une seule couleur vive : le surligneur. */
+:root {
+  color-scheme: light dark;
+  --encre: light-dark(#1d2a44, #e8ebf2);
+  --discret: light-dark(#5c6780, #a3adc2);
+  --bureau: light-dark(#cfd5de, #171c27);
+  --barre: light-dark(#f5f7fa, #232a39);
+  --trait: light-dark(#d5dae3, #353e52);
+  --survol: light-dark(#e6eaf1, #313a4e);
+  --surligneur: #ffd83d;
+  --alerte: light-dark(#a3271b, #ff9d91);
+  font: 13px/1.4 system-ui, sans-serif;
+  color: var(--encre);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+button, select, input { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.45; }
+:focus-visible { outline: 2px solid light-dark(#2f5bd8, #9db8ff); outline-offset: 1px; }

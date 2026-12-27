@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>PDF</title>
+  <link rel="stylesheet" href="lecteur.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="mise-en-page.css">
+  <script type="module" src="lecteur.js"></script>
+</head>
+<body>
+  <header>
+    <h1 id="titre"></h1>
+    <div class="groupe">
+      <label class="page"><input id="page" inputmode="numeric" value="1" aria-label="Page affichée"> sur <span id="total">1</span></label>
+    </div>
+    <div class="groupe">
+      <button class="icone" id="moins" title="Réduire (⌘ −)" aria-label="Réduire"><svg viewBox="0 0 20 20"><path d="M5 10h10"/></svg></button>
+      <button id="zoom" title="Ajuster à la largeur (⌘ 0)">100 %</button>
+      <button class="icone" id="plus" title="Agrandir (⌘ +)" aria-label="Agrandir"><svg viewBox="0 0 20 20"><path d="M5 10h10M10 5v10"/></svg></button>
+    </div>
+    <div class="groupe fin">
+      <button class="icone" id="chercher" title="Rechercher (⌘ F)" aria-label="Rechercher"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="4.5"/><path d="m12.5 12.5 3.5 3.5"/></svg></button>
+      <button class="icone" id="telecharger" title="Télécharger" aria-label="Télécharger"><svg viewBox="0 0 20 20"><path d="M10 4v8m-3.5-3L10 12.5 13.5 9M4.5 16h11"/></svg></button>
+      <button class="icone" id="reglages" title="Réglages" aria-label="Réglages"><svg viewBox="0 0 20 20"><path d="M3.5 6.5h7m4 0h2m-13 7h2m4 0h7"/><circle cx="12.5" cy="6.5" r="2"/><circle cx="7.5" cy="13.5" r="2"/></svg></button>
+      <button id="natif" title="Rouvrir ce PDF dans le lecteur de Chrome, par exemple pour l’imprimer">Lecteur de Chrome</button>
+    </div>
+  </header>
+
+  <form id="recherche" hidden>
+    <input id="mots" type="search" placeholder="Rechercher dans le PDF" aria-label="Rechercher dans le PDF">
+    <output id="resultats"></output>
+    <button class="icone" type="button" id="avant" aria-label="Résultat précédent"><svg viewBox="0 0 20 20"><path d="m5.5 12 4.5-4.5 4.5 4.5"/></svg></button>
+    <button class="icone" type="submit" aria-label="Résultat suivant"><svg viewBox="0 0 20 20"><path d="m5.5 8 4.5 4.5L14.5 8"/></svg></button>
+    <button class="icone" type="button" id="fermer" aria-label="Fermer la recherche"><svg viewBox="0 0 20 20"><path d="m6 6 8 8m0-8-8 8"/></svg></button>
+  </form>
+
+  <main>
+    <div id="conteneur" tabindex="0"><div class="pdfViewer"></div></div>
+    <button id="suivre" hidden>Revenir à la phrase lue</button>
+    <div id="avis" role="status" hidden><span></span><button hidden></button></div>
+  </main>
+
+  <footer aria-label="Lecture à voix haute">
+    <input id="piste" type="range" min="0" max="0" value="0" step="1" disabled aria-label="Position dans le document">
+    <p id="ou"></p>
+    <div class="commandes">
+      <button class="icone" id="precedente" title="Phrase précédente (←)" aria-label="Phrase précédente" disabled><svg viewBox="0 0 20 20"><path d="M15 5.5v9L8 10z" class="plein"/><path d="M5.5 5.5v9"/></svg></button>
+      <button id="lire" disabled><svg viewBox="0 0 20 20"><path class="plein lecture" d="M7 4.5v11l9-5.5z"/><path class="plein arret" d="M6 4.5h3v11H6zm5 0h3v11h-3z"/></svg><span>Écouter</span></button>
+      <button class="icone" id="suivante" title="Phrase suivante (→)" aria-label="Phrase suivante" disabled><svg viewBox="0 0 20 20"><path d="M5 5.5v9l7-4.5z" class="plein"/><path d="M14.5 5.5v9"/></svg></button>
+    </div>
+    <div class="choix">
+      <label>Vitesse <select id="vitesse"></select></label>
+      <label>Voix <select id="voix"></select></label>
+      <label>Langue <select id="langue"><option value="fr">Français</option><option value="en">Anglais</option></select></label>
+    </div>
+  </footer>
+
+  <dialog id="secret">
+    <form method="dialog">
+      <label for="passe">Ce PDF est protégé par un mot de passe.</label>
+      <input id="passe" type="password" autocomplete="off" required>
+      <p id="faux" hidden>Ce mot de passe ne convient pas.</p>
+      <button>Ouvrir le PDF</button>
+    </form>
+  </dialog>
+</body>
+</html>

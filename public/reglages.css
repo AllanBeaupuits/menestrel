@@ -1,0 +1,35 @@
+body { background: var(--barre); font-size: 15px; line-height: 1.5; }
+main { max-width: 640px; margin: 0 auto; padding: 56px 24px 80px; }
+h1 { width: fit-content; margin: 0 0 14px -8px; padding: 0 8px; font-size: 30px; line-height: 1.25; letter-spacing: -0.01em; color: #1d2a44; background: var(--surligneur); border-radius: 3px 7px 5px 4px; }
+h2 { margin: 0 0 12px; font-size: 17px; }
+.intro { max-width: 58ch; margin: 0; }
+section { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--trait); }
+p { margin: 0 0 12px; }
+.note { margin: 16px 0 0; color: var(--discret); font-size: 13px; }
+.alerte { margin: 14px 0; color: var(--alerte); }
+
+button { border: 1px solid var(--trait); border-radius: 8px; padding: 8px 14px; background: light-dark(#fff, #2c3548); }
+button:hover:enabled { background: var(--survol); }
+button.fort { border-color: transparent; background: var(--encre); color: var(--barre); font-weight: 600; }
+button.fort:hover:enabled { background: light-dark(#2c3d61, #fff); }
+
+ol { margin: 0; padding-left: 22px; }
+li { margin-bottom: 18px; }
+li p { margin-bottom: 8px; }
+progress { width: 200px; margin-left: 14px; vertical-align: middle; accent-color: var(--encre); }
+summary { cursor: pointer; color: var(--discret); }
+#depot { display: grid; gap: 10px; margin-top: 12px; padding: 18px; border: 1.5px dashed var(--discret); border-radius: 8px; }
+#depot.survol { background: var(--survol); }
+
+.ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+select { padding: 7px 8px; border: 1px solid var(--trait); border-radius: 8px; background: light-dark(#fff, #2c3548); margin-left: 6px; }
+#mesure { margin: 0; color: var(--discret); }
+
+.option { display: grid; grid-template-columns: auto 1fr; gap: 12px; margin-bottom: 14px; cursor: pointer; }
+.option input { width: 17px; height: 17px; margin: 3px 0 0; accent-color: light-dark(#1d2a44, #ffd83d); }
+.option b { display: block; font-weight: 600; }
+
+dl { margin: 0; }
+dl div { display: grid; grid-template-columns: 110px 1fr; padding: 5px 0; }
+dd { margin: 0; }
+kbd { display: inline-block; min-width: 24px; padding: 1px 6px; border: 1px solid var(--trait); border-bottom-width: 2px; border-radius: 5px; background: light-dark(#fff, #2c3548); font: inherit; font-size: 13px; text-align: center; }
