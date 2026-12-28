@@ -12,6 +12,7 @@ export async function addFiles(files: File[]): Promise<{ added: Item[]; refused:
   for (const file of files) {
     try {
       added.push(await addFile(file));
+      platform.desktop?.addRecent(file);
     } catch (error) {
       if (!(error instanceof BookError)) console.error(error);
       refused.push(`${file.name} : ${error instanceof BookError ? error.message : 'ce fichier n’a pas pu être ouvert.'}`);

@@ -38,13 +38,17 @@ src/
     library.ts        les documents gardés, leurs couvertures
     page.ts           la page de la bibliothèque
     desk.ts           ce que l'application y ajoute : reprise, recherche, barre d'écoute
+  mini/               le mini-lecteur
   viewer, book, reading, text, engine, shared    code commun
 app/
-  principal.ts        fenêtres, fichiers, moteur vocal caché
+  principal.ts        démarrage, moteur vocal caché, demandes des pages
+  fenetres.ts         la fenêtre principale et le mini-lecteur
+  fichiers.ts         les fichiers ouverts depuis l'ordinateur
   pages.ts            les pages, servies avec leurs règles de sécurité
   menus.ts            menus et raccourcis
   pont.ts             le seul passage entre les pages et l'ordinateur
   installateurs.mjs   ce que construit electron-builder
+  installateur.nsh    l'inscription de Ménestrel auprès de Windows
   essais/             les tests qui lancent la vraie application
 ```
 
@@ -116,11 +120,11 @@ Restent à vérifier à la main : le son, la voix française, l'installation et 
 
 **Terminé quand** l'application, fermée puis rouverte, propose la bonne phrase et reprend la lecture à cet endroit.
 
-Le document ne reste pas ouvert : c'est le moteur vocal qui continue. Il garde le texte des phrases et les chapitres, et chaque page qui s'affiche se raccroche à lui. Le mini-lecteur de l'étape 4 fera de même. Revenir à un PDF de 900 pages prend deux à trois secondes, sans couper la voix.
+Le document ne reste pas ouvert : c'est le moteur vocal qui continue. Il garde le texte des phrases et les chapitres, et chaque page qui s'affiche se raccroche à lui. Le mini-lecteur fait de même. Revenir à un PDF de 900 pages prend deux à trois secondes, sans couper la voix.
 
 Une seule écoute à la fois : ouvrir un autre document met la précédente en pause.
 
-### 4. À sa place sur l'ordinateur
+### 4. À sa place sur l'ordinateur (faite)
 
 - Double-clic sur un fichier, « Ouvrir avec », documents récents, une seule fenêtre à la fois.
 - Guide pour choisir l'application par défaut. Ni Windows ni Mac ne laissent Electron le faire à la place de la personne.
@@ -129,6 +133,12 @@ Une seule écoute à la fois : ouvrir un autre document met la précédente en p
 - Mode sombre, taille et position de la fenêtre conservées.
 
 **Terminé quand** un double-clic sur un EPUB ouvre le livre, que l'application soit déjà lancée ou non.
+
+L'installation ne prend la place de personne. Ménestrel s'ajoute à « Ouvrir avec », et la personne la choisit si elle le veut : le guide est dans les réglages. Seule exception, les EPUB sous Windows, si rien d'autre ne les ouvre.
+
+Le mini-lecteur s'ouvre en plus de la fenêtre principale. L'application s'arrête quand les deux sont fermées.
+
+La touche lecture du clavier passe par la « session média » de Chrome, déjà en place dans l'extension. Elle a été essayée sous Linux, où tout suit le même chemin, pas encore sur un vrai clavier de Mac ou de PC.
 
 ### 5. La première version publique
 

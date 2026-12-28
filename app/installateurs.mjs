@@ -17,7 +17,14 @@ export default {
     target: 'dmg',
     icon: 'app/icones/mac.png',
     category: 'public.app-category.education',
-    extendInfo: { LSHasLocalizedDisplayName: true },
+    extendInfo: {
+      LSHasLocalizedDisplayName: true,
+      // Ménestrel est proposé dans « Ouvrir avec », sans prendre la place d'Aperçu ni de Livres.
+      CFBundleDocumentTypes: [
+        { CFBundleTypeName: 'Document PDF', LSItemContentTypes: ['com.adobe.pdf'], CFBundleTypeRole: 'Viewer', LSHandlerRank: 'Alternate' },
+        { CFBundleTypeName: 'Livre EPUB', LSItemContentTypes: ['org.idpf.epub-container'], CFBundleTypeRole: 'Viewer', LSHandlerRank: 'Alternate' },
+      ],
+    },
     extraResources: [{ from: 'app/noms-mac', to: '.' }],
     // Une signature locale, sans compte Apple. Sans elle, un Mac récent refuse de lancer
     // l'application et la dit « endommagée ».
@@ -28,7 +35,7 @@ export default {
   dmg: { title: 'Ménestrel', backgroundColor: '#f5f7fa' },
 
   win: { target: 'nsis', icon: 'app/icones/windows.png', executableName: 'Menestrel' },
-  nsis: { oneClick: true },
+  nsis: { oneClick: true, include: 'app/installateur.nsh' },
 
   // Pour les tests sous Linux. Rien n'est publié pour ce système.
   linux: { target: 'dir', icon: 'app/icones/windows.png', executableName: 'menestrel', category: 'Education' },

@@ -14,7 +14,7 @@ const pdfjs = 'node_modules/pdfjs-dist';
 await rm(out, { recursive: true, force: true });
 await mkdir(`${pages}/vendor/pdfjs`, { recursive: true });
 await cp('public', pages, { recursive: true, filter: (path) => !app || !path.endsWith('manifest.json') });
-if (app) await cp('app/application.css', `${pages}/application.css`);
+if (app) for (const file of ['application.css', 'mini.html']) await cp(`app/${file}`, `${pages}/${file}`);
 for (const file of (await readdir(pages)).filter((f) => f.endsWith('.html'))) {
   let html = await readFile(`${pages}/${file}`, 'utf8');
   // Ce qui ne concerne qu'une des deux cibles : <!-- extension --> … <!-- fin -->
@@ -47,6 +47,7 @@ const builds = [
       reglages: 'src/options/main.ts',
       livres: 'src/library/page.ts',
       livre: 'src/book/main.ts',
+      ...(app && { mini: 'src/mini/main.ts' }),
     },
     outdir: pages,
     format: 'esm',

@@ -33,9 +33,12 @@ export class EngineClient {
     }
   }
 
-  /** Suit l'écoute lancée par une autre page, s'il y en a une. Se termine une fois son état reçu. */
-  async join(): Promise<void> {
-    const link = await platform.joinEngine?.();
+  /**
+   * Suit l'écoute lancée par une autre page, s'il y en a une. Se termine une fois son état reçu.
+   * `wait` : sinon, démarre le moteur pour suivre la prochaine.
+   */
+  async join(wait = false): Promise<void> {
+    const link = await (wait ? platform.connectEngine() : platform.joinEngine?.());
     if (!link || this.connected) return;
     await new Promise<void>((answered) => {
       this.#use(link, answered);

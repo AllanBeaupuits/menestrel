@@ -91,11 +91,10 @@ export class Player {
     this.seek(this.index);
   }
 
-  dispose(tell: boolean): void {
+  dispose(): void {
     this.#wanted = false;
     this.#stopAudio();
     this.#drop(() => true);
-    if (tell) this.#set('released');
   }
 
   async #go(): Promise<void> {

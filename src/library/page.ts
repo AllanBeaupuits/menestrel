@@ -86,7 +86,31 @@ async function take(files: File[]): Promise<void> {
   if (!files.length) return;
   notify('');
   document.body.classList.add('occupe');
-  const { added, refused } = await addFiles(files);
+  await present(await addFiles(files));
+}
+
+/** Range les fichiers ouverts depuis l'ordinateur, un par un : d'autres peuvent arriver entre-temps. */
+async function takeOpened(): Promise<boolean> {
+  const added: Item[] = [];
+  const refused: string[] = [];
+  for (;;) {
+    try {
+      const opened = await platform.openedFile();
+      if (!opened) break;
+      document.body.classList.add('occupe');
+      const result = await addFiles([new File([opened.data], opened.name)]);
+      added.push(...result.added);
+      if (result.refused) refused.push(result.refused);
+    } catch {
+      refused.push('Ce fichier n’a pas pu être lu. Il a peut-être été déplacé.');
+    }
+  }
+  if (!added.length && !refused.length) return false;
+  await present({ added, refused: refused.join('\n') });
+  return true;
+}
+
+async function present({ added, refused }: Awaited<ReturnType<typeof addFiles>>): Promise<void> {
   document.body.classList.remove('occupe');
   // Un seul document ajouté : c'est pour le lire tout de suite.
   if (added.length === 1 && !refused) return location.assign(pageOf(added[0]!));
@@ -122,6 +146,4 @@ addEventListener('pageshow', (event) => event.persisted && void show());
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void show());
 
 await desk?.join();
-const chosen = desk && (await platform.openedFile().catch(() => notify('Ce fichier n’a pas pu être lu. Il a peut-être été déplacé.')));
-if (chosen) await take([new File([chosen.data], chosen.name)]);
-else await show();
+if (!desk || !(await takeOpened())) await show();

@@ -39,6 +39,7 @@ export class ReadingControls {
   #timeline!: Timeline;
   #lang: Lang = 'fr';
   #index = 0;
+  #opening = false;
   /** Vrai dès que ce document a été confié au moteur vocal, et jusqu'à ce qu'il lui échappe. */
   #active = false;
   #state: FromEngine['status'] = 'paused';
@@ -81,7 +82,9 @@ export class ReadingControls {
     for (const el of ['lire', 'precedente', 'suivante', 'piste']) $<HTMLButtonElement>(el).disabled = false;
     this.#render();
     void this.#fillVoices();
+    this.#opening = true;
     await this.#engine.join();
+    this.#opening = false;
     // « Reprendre l'écoute », dans la bibliothèque : une seule fois, pas à chaque retour ici.
     const address = new URL(location.href);
     if (address.searchParams.has('lire')) {
@@ -212,8 +215,8 @@ export class ReadingControls {
 
   #onEngine(next: FromEngine): void {
     if (next.doc !== this.#readable?.id) {
-      // Une écoute commencée ailleurs : ouvrir un autre document la met en pause.
-      if (isRunning(next.status)) this.#engine.send({ type: 'pause' });
+      // Ouvrir un document met en pause l'écoute d'un autre. Le mini-lecteur peut la reprendre.
+      if (this.#opening && isRunning(next.status)) this.#engine.send({ type: 'pause' });
       return;
     }
     if (next.status === 'released') {
@@ -362,6 +365,8 @@ export class ReadingControls {
       void this.#fillVoices();
     };
     $('reglages').onclick = () => platform.openSettings();
+    // Dans l'application seulement.
+    document.getElementById('mini')?.addEventListener('click', () => platform.desktop!.showMini());
     platform.onWrite('settings', async () => {
       const before = this.#settings;
       this.#settings = await loadSettings();

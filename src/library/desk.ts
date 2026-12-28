@@ -5,7 +5,7 @@ import { platform } from '#plateforme';
 import { EngineClient } from '../shared/engine-client';
 import { isRunning, type FromEngine } from '../shared/protocol';
 import { duration, whereIs, type Moment } from '../shared/timeline';
-import { pageOf, positionId, type Item } from './library';
+import { lastListened, pageOf, positionId, type Item } from './library';
 import type { Shelf } from './page';
 
 type View = 'tout' | Item['kind'];
@@ -31,6 +31,10 @@ export class Desk {
     $('#precedente').onclick = () => this.#step(-1);
     $('#suivante').onclick = () => this.#step(1);
     addEventListener('keydown', (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === 'f') {
+        event.preventDefault();
+        return $('#mots').focus();
+      }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key !== ' ' || !this.#state || (event.target as Element).matches('input, button')) return;
       event.preventDefault();
@@ -79,10 +83,7 @@ export class Desk {
       ({ kind, title, author }) =>
         (this.#view === 'tout' || kind === this.#view) && words.every((word) => fold(`${title} ${author}`).includes(word)),
     );
-    const last = found
-      .filter((item) => positions[positionId(item)]?.phrase)
-      .sort((a, b) => positions[positionId(b)]!.when - positions[positionId(a)]!.when)[0];
-    const resumed = typed || this.#state ? undefined : last;
+    const resumed = typed || this.#state ? undefined : lastListened(found, positions);
 
     document.body.classList.toggle('vide', !items.length);
     $('#vide').hidden = items.length > 0;

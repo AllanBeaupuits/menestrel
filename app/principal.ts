@@ -1,92 +1,20 @@
-// Ménestrel, côté ordinateur : la fenêtre, les fichiers et le moteur vocal caché.
+// Ménestrel, côté ordinateur : le démarrage, le moteur vocal caché et ce que demandent les pages.
 
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, protocol, session, shell, type WebPreferences } from 'electron';
-import { readFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { app, BrowserWindow, ipcMain, protocol, session, shell } from 'electron';
+import { front, isReader, isShown, onLastClosed, show, showMini, toggle, webPreferences } from './fenetres';
+import { choose, inCommand, next, pageLeft, receive } from './fichiers';
 import { setMenu } from './menus';
 import { PAGES, SCHEME, serve } from './pages';
 
 const mac = process.platform === 'darwin';
-/** La hauteur de la barre du haut dans application.css, moins son trait, qui passe sous les boutons. */
-const BAR = 53;
-
-const webPreferences: WebPreferences = {
-  preload: join(__dirname, 'pont.cjs'),
-  sandbox: true,
-  spellcheck: false,
-};
 
 app.setName('Ménestrel');
+// Le même que dans installateurs.mjs : Windows y rattache les documents récents et le nom affiché
+// pendant l'écoute.
+app.setAppUserModelId('io.github.allanbeaupuits.menestrel');
 // Pour les textes que Chrome écrit lui-même, comme « Choisir les fichiers ».
 app.commandLine.appendSwitch('lang', 'fr');
 protocol.registerSchemesAsPrivileged([SCHEME]);
-
-let reader: BrowserWindow | null = null;
-
-// -------------------------------------------------------------- La fenêtre
-
-const barColors = () =>
-  nativeTheme.shouldUseDarkColors
-    ? { color: '#232a39', symbolColor: '#e8ebf2', height: BAR }
-    : { color: '#f5f7fa', symbolColor: '#1d2a44', height: BAR };
-
-function readerWindow(): BrowserWindow {
-  if (reader) return reader;
-  reader = new BrowserWindow({
-    title: 'Ménestrel',
-    width: 1180,
-    height: 820,
-    minWidth: 640,
-    minHeight: 480,
-    show: false,
-    backgroundColor: barColors().color,
-    titleBarStyle: 'hidden',
-    titleBarOverlay: mac ? { height: BAR } : barColors(),
-    trafficLightPosition: { x: 18, y: 21 },
-    webPreferences,
-  });
-  reader.once('ready-to-show', () => reader?.show());
-  reader.on('closed', () => {
-    reader = null;
-    // Le moteur caché compte comme une fenêtre : sans cela, l'application ne se fermerait jamais.
-    if (!mac) return app.quit();
-    // L'écoute s'arrête avec la fenêtre.
-    void engine?.then((window) => window.destroy());
-  });
-  return reader;
-}
-nativeTheme.on('updated', () => {
-  if (!mac) reader?.setTitleBarOverlay(barColors());
-});
-
-function show(page: string): void {
-  const window = readerWindow();
-  void window.loadURL(PAGES + page);
-  if (window.isMinimized()) window.restore();
-  window.focus();
-}
-
-// -------------------------------------------------------------- Fichiers
-
-/** Le fichier choisi par le menu, que la bibliothèque n'a pas encore reçu. */
-let chosen: string | null = null;
-
-async function choose(): Promise<void> {
-  const { filePaths } = await dialog.showOpenDialog({
-    properties: ['openFile'],
-    filters: [{ name: 'PDF et livres EPUB', extensions: ['pdf', 'epub'] }],
-  });
-  if (!filePaths[0]) return;
-  chosen = filePaths[0];
-  // La bibliothèque le range, puis l'ouvre.
-  show('livres.html');
-}
-
-ipcMain.handle('fichier', async () => {
-  const path = chosen;
-  chosen = null;
-  return path && { name: basename(path), data: await readFile(path) };
-});
 
 // -------------------------------------------------------------- Moteur vocal
 
@@ -104,14 +32,32 @@ function startEngine(): Promise<BrowserWindow> {
   return engine;
 }
 
+onLastClosed(() => {
+  // Le moteur caché compte comme une fenêtre : sans cela, l'application ne se fermerait jamais.
+  if (!mac) return app.quit();
+  // Sur Mac, elle reste ouverte sans fenêtre, mais l'écoute s'arrête.
+  void engine?.then((window) => window.destroy());
+});
+app.on('window-all-closed', () => mac || app.quit());
+
+// -------------------------------------------------------------- Ce que demandent les pages
+
 ipcMain.handle('moteur tourne', () => engine !== null);
 ipcMain.on('moteur', async ({ ports }) => (await startEngine()).webContents.postMessage('page', null, ports));
+ipcMain.handle('fichier', next);
+ipcMain.on('recent', (_event, path: string) => app.addRecentDocument(path));
+ipcMain.on('mini', showMini);
+ipcMain.on('montrer', (_event, page: string, behind: boolean) => {
+  // Déjà affichée : la recharger ferait perdre l'endroit regardé.
+  if (!behind && isShown(page)) front();
+  else show(page, behind);
+});
+ipcMain.on('par defaut', () => void shell.openExternal(`ms-settings:defaultapps?registeredAppUser=${encodeURIComponent(app.name)}`));
 
-// -------------------------------------------------------------- Démarrage
-
-// Un PDF ou un EPUB vient souvent d'Internet : une page ne va nulle part ailleurs, et un lien
-// s'ouvre dans le navigateur.
 app.on('web-contents-created', (_created, contents) => {
+  contents.on('did-navigate', () => isReader(contents) && pageLeft());
+  // Un PDF ou un EPUB vient souvent d'Internet : une page ne va nulle part ailleurs, et un lien
+  // s'ouvre dans le navigateur.
   contents.on('will-navigate', (event) => {
     if (!event.url.startsWith(PAGES)) event.preventDefault();
   });
@@ -121,15 +67,23 @@ app.on('web-contents-created', (_created, contents) => {
   });
 });
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// -------------------------------------------------------------- Démarrage
+
+const showLibrary = () => show('livres.html');
+const openFiles = (paths: string[]) => (paths.length ? receive(paths, showLibrary) : front());
+const given = inCommand(process.argv.slice(1));
+
+if (!app.requestSingleInstanceLock({ given })) app.quit();
 else {
-  app.on('second-instance', () => {
-    if (reader?.isMinimized()) reader.restore();
-    reader?.focus();
+  receive(given, () => {});
+  // Une seconde Ménestrel, lancée par un double-clic, confie ses fichiers à la première.
+  app.on('second-instance', (_event, _argv, _folder, data) => openFiles((data as { given: string[] }).given));
+  let started = false;
+  app.on('open-file', (event, path) => {
+    event.preventDefault();
+    // Au lancement, la bibliothèque s'ouvre d'elle-même et vient les chercher.
+    receive([path], () => started && showLibrary());
   });
-  app.on('activate', () => reader ?? show('livres.html'));
-  // Sur Mac, l'application reste ouverte sans fenêtre.
-  app.on('window-all-closed', () => mac || app.quit());
 
   void app.whenReady().then(() => {
     serve();
@@ -139,11 +93,16 @@ else {
     defaultSession.setSpellCheckerEnabled(false);
     if (!mac) defaultSession.setSpellCheckerLanguages([]);
     setMenu({
-      choose,
-      showLibrary: () => show('livres.html'),
+      choose: async () => {
+        const paths = await choose();
+        if (paths.length) openFiles(paths);
+      },
+      showLibrary,
       showSettings: () => show('reglages.html'),
-      toggle: () => reader?.webContents.send('ecouter'),
+      showMini,
+      toggle,
     });
-    show('livres.html');
+    showLibrary();
+    started = true;
   });
 }

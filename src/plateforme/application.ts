@@ -29,6 +29,7 @@ export const platform: Platform = {
   openLink: (url) => void window.open(url),
 
   oneWindow: true,
+  desktop: pont,
   openedFile: () => pont.openedFile(),
 
   connectEngine: async () => pont.connectEngine(),

@@ -1,6 +1,6 @@
 // Le seul passage entre les pages, qui n'ont accès à rien, et l'ordinateur.
 
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { Bridge } from '../src/plateforme/pont';
 import type { Link } from '../src/plateforme/types';
 
@@ -22,5 +22,13 @@ const bridge: Bridge = {
   },
   onPage: (run) => ipcRenderer.on('page', ({ ports }) => run(linkOf(ports[0]!))),
   onToggle: (run) => ipcRenderer.on('ecouter', () => run()),
+  showMini: () => ipcRenderer.send('mini'),
+  showReader: (page, behind = false) => ipcRenderer.send('montrer', page, behind),
+  addRecent(file) {
+    // Vide pour un fichier reçu de l'ordinateur, qui l'a déjà retenu.
+    const path = webUtils.getPathForFile(file);
+    if (path) ipcRenderer.send('recent', path);
+  },
+  chooseDefault: () => ipcRenderer.send('par defaut'),
 };
 contextBridge.exposeInMainWorld('pont', bridge);

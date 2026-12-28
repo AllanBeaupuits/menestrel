@@ -17,7 +17,7 @@
 <body class="reglages">
   <!-- application -->
   <header><a href="livres.html" class="retour" id="retour"><svg viewBox="0 0 20 20"><path d="M12 5.5 7.5 10l4.5 4.5"/></svg>Bibliothèque</a></header>
-  <nav aria-label="Réglages"><a href="#voix">Voix</a><a href="#lecture">Lecture</a><a href="#bibliotheque">Bibliothèque</a><a href="#raccourcis">Raccourcis</a></nav>
+  <nav aria-label="Réglages"><a href="#voix">Voix</a><a href="#lecture">Lecture</a><a href="#bibliotheque">Bibliothèque</a><a href="#ouvrir">Double-clic</a><a href="#raccourcis">Raccourcis</a></nav>
   <!-- fin -->
   <main>
     <!-- extension -->
@@ -100,6 +100,20 @@
       <p id="place"></p>
       <p>Ménestrel lit une copie de tes documents. Tout est calculé sur ton ordinateur : ils n’en sortent pas.</p>
     </section>
+
+    <section id="ouvrir">
+      <h2>Ouvrir d’un double-clic</h2>
+      <p>D’un clic droit sur un PDF ou un EPUB, « Ouvrir avec » propose déjà Ménestrel. Pour qu’il s’ouvre à chaque double-clic, c’est à toi de le choisir :</p>
+      <ol class="mac" hidden>
+        <li><p>Dans le Finder, sélectionne un EPUB ou un PDF, puis choisis « Lire les informations » dans le menu Fichier.</p></li>
+        <li><p>Sous « Ouvrir avec », choisis Ménestrel.</p></li>
+        <li><p>Clique sur « Tout modifier ». Tous les fichiers du même type s’ouvriront dans Ménestrel.</p></li>
+      </ol>
+      <div class="windows" hidden>
+        <p>Dans les réglages de Windows, choisis Ménestrel à côté de .epub, et de .pdf si tu veux aussi y lire tes PDF.</p>
+        <button id="pardefaut">Ouvrir les réglages de Windows</button>
+      </div>
+    </section>
     <!-- fin -->
 
     <section id="raccourcis">
@@ -111,6 +125,7 @@
         <!-- application -->
         <div><dt><kbd>⌘</kbd> <kbd>O</kbd></dt><dd>Ajouter un document</dd></div>
         <div><dt><kbd>⌥</kbd> <kbd>P</kbd></dt><dd>Écouter ou mettre en pause</dd></div>
+        <div><dt><kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>M</kbd></dt><dd>Mini-lecteur, toujours au premier plan</dd></div>
         <!-- fin -->
         <div><dt><kbd>⌥</kbd> + clic</dt><dd>Lire à partir de la phrase cliquée</dd></div>
         <div><dt><kbd>Espace</kbd></dt><dd>Pause et reprise, une fois l’écoute commencée</dd></div>

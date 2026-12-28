@@ -3,7 +3,7 @@
 
 import { platform } from '#plateforme';
 import { Epub } from '../book/epub';
-import { forgetPosition } from '../reading/positions';
+import { forgetPosition, type Position } from '../reading/positions';
 
 export type Kind = 'livre' | 'pdf';
 
@@ -22,6 +22,13 @@ const store = () => caches.open('livres-v1');
 const keyOf = (id: string, part: 'livre' | 'couverture') => `https://livres.invalid/${id}/${part}`;
 export const positionId = ({ kind, id }: Item) => `${kind}:${id}`;
 export const pageOf = ({ kind, id }: Item) => `${kind === 'pdf' ? 'lecteur' : 'livre'}.html?id=${id}`;
+
+/** Le dernier document écouté, s'il n'est pas terminé. */
+export function lastListened(items: Item[], positions: Record<string, Position>): Item | undefined {
+  return items
+    .filter((item) => positions[positionId(item)]?.phrase)
+    .sort((a, b) => positions[positionId(b)]!.when - positions[positionId(a)]!.when)[0];
+}
 
 /** Les documents, du dernier ouvert au plus ancien. */
 export async function listItems(): Promise<Item[]> {

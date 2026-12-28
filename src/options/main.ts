@@ -1,7 +1,7 @@
 import { platform } from '#plateforme';
 import { listItems } from '../library/library';
 import { EngineClient } from '../shared/engine-client';
-import { showLocalKeys } from '../shared/keys';
+import { onMac, showLocalKeys } from '../shared/keys';
 import {
   AccessError, fileName, FRENCH_PAGE, importFiles, install, isInstalled, listVoices, remove, voiceLabel,
 } from '../shared/models';
@@ -192,6 +192,9 @@ if (platform.oneWindow) {
   // L'écoute lancée ailleurs continue pendant les réglages.
   void engine.join();
   platform.onToggle('viewer', () => engine.send({ type: 'toggle' }));
+  document.querySelector<HTMLElement>('#ouvrir .mac')!.hidden = !onMac;
+  document.querySelector<HTMLElement>('#ouvrir .windows')!.hidden = !/win/i.test(navigator.platform);
+  $('pardefaut').onclick = () => platform.desktop!.chooseDefault();
   const items = await listItems();
   const size = items.reduce((sum, item) => sum + (item.size ?? 0), 0);
   $('place').textContent = items.length

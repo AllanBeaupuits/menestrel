@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Mini-lecteur</title>
+  <link rel="stylesheet" href="base.css">
+  <script type="module" src="mini.js"></script>
+</head>
+<body class="mini">
+  <span class="couverture" id="couverture"></span>
+  <main>
+    <p id="phrase"><mark></mark></p>
+    <div class="commandes">
+      <button class="icone" id="precedente" title="Phrase précédente (←)" aria-label="Phrase précédente"><svg viewBox="0 0 20 20"><path d="M15 5.5v9L8 10z" class="plein"/><path d="M5.5 5.5v9"/></svg></button>
+      <button class="fort" id="lire"><svg viewBox="0 0 20 20"><path class="plein lecture" d="M7 4.5v11l9-5.5z"/><path class="plein arret" d="M6 4.5h3v11H6zm5 0h3v11h-3z"/></svg></button>
+      <button class="icone" id="suivante" title="Phrase suivante (→)" aria-label="Phrase suivante"><svg viewBox="0 0 20 20"><path d="M5 5.5v9l7-4.5z" class="plein"/><path d="M14.5 5.5v9"/></svg></button>
+      <p id="ou"></p>
+      <button class="icone" id="revenir"><svg viewBox="0 0 20 20"><path d="M11.5 4.5h4v4m0-4-5 5m-2 6h-4v-4m0 4 5-5"/></svg></button>
+      <button class="icone" id="fermer" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 20 20"><path d="m6 6 8 8m0-8-8 8"/></svg></button>
+    </div>
+  </main>
+  <span class="avancee"><i></i></span>
+</body>
+</html>

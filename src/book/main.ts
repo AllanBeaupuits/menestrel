@@ -115,4 +115,12 @@ async function loadSize(): Promise<void> {
   apply();
   $('moins').onclick = () => change(-1);
   $('plus').onclick = () => change(1);
+  // Dans Chrome, ces touches agrandissent déjà la page.
+  if (!platform.oneWindow) return;
+  addEventListener('keydown', (event) => {
+    const by = { '+': 1, '=': 1, '-': -1 }[event.key];
+    if (!by || !(event.metaKey || event.ctrlKey)) return;
+    event.preventDefault();
+    void change(by);
+  });
 }

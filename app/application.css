@@ -130,3 +130,24 @@ article a:hover .couverture :is(img, b) { box-shadow: 0 0 0 3px var(--surligneur
 
 /* La fenêtre est large : le nom de la voix tient en entier. */
 footer select { max-width: 180px; }
+
+/* Le mini-lecteur : une petite fenêtre sans cadre, qu'on déplace par son fond. */
+.mini { position: relative; display: flex; gap: 18px; height: 100vh; padding: 16px 16px 18px; overflow: hidden; background: var(--barre); user-select: none; app-region: drag; }
+.mini button { app-region: no-drag; }
+.mini .couverture { display: flex; flex: none; align-items: center; width: 98px; }
+.mini .couverture img { max-width: 100%; max-height: 100%; }
+.mini .couverture b { padding: 8px; overflow: hidden; color: #fff; font: 600 12px/1.3 Charter, Georgia, Cambria, serif; text-align: center; }
+.mini .couverture:empty { display: none; }
+.mini main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.mini p { margin: 0; }
+.mini #phrase { display: -webkit-box; padding-left: 4px; overflow: hidden; font: 16px/1.5 Charter, Georgia, Cambria, serif; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow-wrap: anywhere; }
+.mini mark { margin-left: -4px; padding: 1px 4px 2px; border-radius: 3px 5px 4px 3px; background: #ffe271; color: #1d2a44; box-decoration-break: clone; }
+.mini .commandes { display: flex; align-items: center; gap: 2px; margin: auto -8px 0 -10px; }
+.mini #ou { flex: 1; min-width: 0; margin: 0 6px; overflow: hidden; color: var(--discret); font-size: 12px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.mini svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.mini .plein { fill: currentColor; }
+.mini button { display: grid; flex: none; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; }
+.mini .icone:not(:disabled):hover { background: var(--survol); }
+.mini #lire { width: 44px; height: 44px; border-radius: 50%; background: var(--encre); color: var(--barre); }
+.mini .avancee { position: absolute; inset: auto 0 0; height: 5px; background: var(--trait); }
+.mini .avancee i { display: block; height: 100%; background: var(--surligneur); }

@@ -18,6 +18,17 @@ export interface OpenedFile {
   data: ArrayBuffer | Uint8Array<ArrayBuffer>;
 }
 
+/** Ce que seule l'application peut faire. */
+export interface Desktop {
+  showMini(): void;
+  /** Montre cette page dans la fenêtre principale. `behind` : sans la mettre devant les autres. */
+  showReader(page: string, behind?: boolean): void;
+  /** Ajoute ce fichier aux documents récents du système. */
+  addRecent(file: File): void;
+  /** Ouvre la page de Windows où choisir l'application de chaque type de fichier. */
+  chooseDefault(): void;
+}
+
 export interface Platform {
   /** Le nom affiché par le système pendant l'écoute. */
   name: string;
@@ -40,8 +51,12 @@ export interface Platform {
    * document a son onglet, et s'arrête avec lui.
    */
   oneWindow: boolean;
+  desktop?: Desktop;
 
-  /** Le PDF que Chrome confie à la page ou, dans l'application, le fichier choisi par le menu. */
+  /**
+   * Le PDF que Chrome confie à la page. Dans l'application, le prochain fichier ouvert depuis
+   * l'ordinateur, ou null quand il n'y en a plus.
+   */
   openedFile(): Promise<OpenedFile | null>;
   /** Le lecteur de PDF que l'extension remplace. */
   chromeViewer?: {

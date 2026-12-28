@@ -1,12 +1,11 @@
 // Lance la vraie application et s'en sert comme une personne : npm run test:app
 // MENESTREL peut donner le chemin d'une application déjà construite.
 
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { createInterface } from 'node:readline';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { makeBook, makePdf } from './documents';
@@ -20,43 +19,65 @@ let reader: Page;
 const problems: string[] = [];
 /** Windows examine longuement un programme neuf avant de le laisser démarrer. */
 const LAUNCH = 90_000;
+/** Sinon, une vérification répétée n'attend qu'une seconde. */
+const SLOW = { timeout: 20_000 };
 
 const inFolder = (name: string) => join(folder, name);
 
-async function launch(): Promise<void> {
-  app = spawn(program, [
-    ...(built ? [] : ['dist-app']),
-    ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
-    `--user-data-dir=${inFolder('profil')}`,
-    '--remote-debugging-port=0',
-    '--disable-audio-output',
-  ]);
-  const address = await new Promise<string>((found, fail) => {
-    createInterface(app.stderr!).on('line', (line) => {
-      const match = /^DevTools listening on (.+)$/.exec(line);
-      if (match) found(match[1]!);
-    });
-    app.on('exit', (code, signal) => fail(new Error(`L’application s’est arrêtée au lancement (${signal ?? code}).`)));
-  });
+const profile = () => `--user-data-dir=${inFolder('profil')}`;
+/** Sur Mac, l'application installée : le système lui confie les fichiers lui-même. */
+const bundle = process.platform === 'darwin' && built ? /^.*\.app/.exec(built)![0] : null;
+
+/** Lance l'application. Avec un fichier, comme le ferait un double-clic. */
+async function launch(file?: string, title = 'Ménestrel'): Promise<void> {
+  const debugging = join(inFolder('profil'), 'DevToolsActivePort');
+  await rm(debugging, { force: true });
+  const flags = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), profile(), '--remote-debugging-port=0', '--disable-audio-output'];
+  app =
+    file && bundle
+      ? spawn('open', ['-W', '-a', bundle, inFolder(file), '--args', ...flags])
+      : spawn(program, [...(built ? [] : ['dist-app']), ...flags, ...(file ? [inFolder(file)] : [])]);
   // S'accrocher à une fenêtre qui charge sa première page la fige : attend qu'elle l'affiche.
+  let address = '';
   let targets: { title: string; url: string }[] = [];
   const start = Date.now();
-  while (!targets.some(({ title }) => title === 'Ménestrel')) {
-    if (Date.now() - start > LAUNCH) throw new Error(`La bibliothèque ne s’affiche pas : ${JSON.stringify(targets)}`);
+  while (!targets.some((target) => target.title === title)) {
+    if (app.exitCode !== null) throw new Error(`L’application s’est arrêtée au lancement (${app.exitCode}).`);
+    if (Date.now() - start > LAUNCH) throw new Error(`« ${title} » ne s’affiche pas : ${JSON.stringify(targets)}`);
     await new Promise((later) => setTimeout(later, 100));
-    targets = await (await fetch(`http://${new URL(address).host}/json/list`)).json();
+    try {
+      address = `127.0.0.1:${(await readFile(debugging, 'utf8')).split('\n')[0]}`;
+      targets = await (await fetch(`http://${address}/json/list`)).json();
+    } catch {
+      // Pas encore démarrée.
+    }
   }
-  console.log(`Affichée en ${Date.now() - start} ms.`);
-  browser = await chromium.connectOverCDP(address);
+  console.log(`Affichée en ${Date.now() - start} ms${file ? ', avec un document' : ''}.`);
+  browser = await chromium.connectOverCDP(`http://${address}`);
   browser.contexts()[0]!.setDefaultTimeout(20_000);
   browser.contexts()[0]!.on('weberror', (error) => problems.push(error.error().message));
-  reader = await vi.waitUntil(() => browser!.contexts()[0]!.pages().find((page) => page.url().includes('livres.html')), { timeout: 20_000 });
+  reader = await page(file ? 'livre.html' : 'livres.html');
+}
+
+const page = (name: string) => vi.waitUntil(() => browser!.contexts()[0]!.pages().find((one) => one.url().includes(name)), { timeout: 20_000 });
+
+/** Ouvre un fichier pendant que l'application tourne. */
+async function openWith(name: string): Promise<void> {
+  const [command, words] = bundle ? ['open', ['-a', bundle]] : [program, [...(built ? [] : ['dist-app']), ...(process.platform === 'linux' ? ['--no-sandbox'] : []), profile()]];
+  await once(spawn(command, [...words, inFolder(name)], { stdio: 'ignore' }), 'exit');
 }
 
 async function quit(): Promise<void> {
   const closed = app.exitCode === null && once(app, 'exit');
   if (browser) await browser.newBrowserCDPSession().then((session) => session.send('Browser.close')).catch(() => {});
   else app.kill();
+  await closed;
+}
+
+/** La fenêtre peut se fermer avant même que le clic soit confirmé. */
+async function clickAndClose(window: Page, button: string): Promise<void> {
+  const closed = window.waitForEvent('close');
+  await window.click(button).catch(() => {});
   await closed;
 }
 
@@ -134,6 +155,38 @@ it('ouvre un livre déposé sur un PDF, et avance de deux phrases', async () => 
   expect(await sentence()).toBe('2');
 });
 
+it('ouvre les fichiers de l’ordinateur, qu’elle soit déjà lancée ou non', { timeout: 2 * LAUNCH }, async () => {
+  await openWith('marées.pdf');
+  await reader.waitForURL(/lecteur\.html/);
+  await ready();
+  expect(await reader.textContent('#titre')).toBe('marées');
+
+  const size = () => reader.evaluate(() => [innerWidth, innerHeight]);
+  const before = await size();
+  await reader.evaluate(() => resizeTo(820, 610));
+  // Electron attend un quart de seconde avant de la retenir.
+  await new Promise((later) => setTimeout(later, 1000));
+  const resized = await size();
+  expect(resized).not.toEqual(before);
+  await quit();
+  await launch('livre.epub', 'Around the Moon');
+  await ready();
+  expect(await reader.textContent('#titre')).toBe('Around the Moon');
+  // La fenêtre retrouve sa taille.
+  expect(await size()).toEqual(resized);
+});
+
+it('montre le mini-lecteur, même sans écoute', async () => {
+  await reader.click('#mini');
+  const mini = await page('mini.html');
+  await mini.locator('mark', { hasText: 'Ouvre un document' }).waitFor();
+  expect(await mini.isDisabled('#lire')).toBe(true);
+  await clickAndClose(mini, '#revenir');
+  await reader.waitForURL(/livres\.html/);
+  await reader.click('article:has-text("Around the Moon") a');
+  await ready();
+});
+
 /** Hugging Face n'est pas joignable partout. Sur GitHub, il l'est, et cet essai compte. */
 const online = process.env.CI || (await fetch('https://huggingface.co', { method: 'HEAD' }).then((r) => r.ok, () => false));
 
@@ -146,25 +199,61 @@ it.runIf(online)('lit avec la voix anglaise, d’une page à l’autre et après
   console.log(process.platform, process.arch, await english.locator('.mesure').textContent());
   await reader.click('#retour');
 
-  // L'écoute lancée dans le livre continue dans la bibliothèque.
+  // Le mini-lecteur suit l'écoute et la commande.
   await ready();
   await reader.click('#suivante');
+  // Cinq fois, car il se raccroche à l'écoute au moment même où elle démarre.
+  for (let turn = 0; turn < 5; turn++) {
+    await reader.click('#mini');
+    const mini = await page('mini.html');
+    await reader.click('#lire');
+    await expect.poll(() => mini.getAttribute('#lire', 'aria-label'), SLOW).toBe('Pause');
+    await mini.click('#lire');
+    await expect.poll(() => reader.textContent('#lire'), SLOW).toContain('Reprendre');
+    await clickAndClose(mini, '#fermer');
+  }
   await reader.click('#lire');
   await playing();
+
+  // Elle continue aussi dans la bibliothèque.
   await reader.click('.retour');
   const phrase = reader.locator('#ecoute mark');
   const first = await phrase.textContent({ timeout: 20_000 });
   await expect.poll(() => phrase.textContent(), { timeout: 60_000 }).not.toBe(first);
   await reader.keyboard.press('Space');
-  await expect.poll(() => reader.getAttribute('#lire', 'aria-label')).toBe('Reprendre');
+  await expect.poll(() => reader.getAttribute('#lire', 'aria-label'), SLOW).toBe('Reprendre');
   const stopped = await phrase.textContent();
 
   await quit();
   await launch();
-  expect(await reader.textContent('#reprendre mark')).toBe(stopped);
+  expect(await reader.locator('#reprendre mark', { hasText: /./ }).textContent()).toBe(stopped);
   await reader.click('#reprendre .fort');
   await playing();
   expect(await reader.evaluate(() => [...(CSS.highlights.get('phrase') ?? [])].join('').trim())).toBe(stopped);
+});
+
+/** Un vrai double-clic, sur une machine de GitHub où rien d'autre n'ouvre les EPUB. */
+it.runIf(process.platform === 'win32' && process.env.CI)('s’ouvre d’un double-clic sous Windows', { timeout: LAUNCH }, async () => {
+  await quit();
+  const windows = () => execFileSync('powershell', ['-NoProfile', '-Command', '[Console]::OutputEncoding = [Text.Encoding]::UTF8; (Get-Process Menestrel -ErrorAction Ignore).MainWindowTitle'], { encoding: 'utf8' });
+  execFileSync('cmd', ['/c', 'start', '', inFolder('livre.epub')]);
+  try {
+    await expect.poll(windows, { timeout: 60_000, interval: 1000 }).toContain('Around the Moon');
+  } finally {
+    execFileSync('taskkill', ['/f', '/im', 'Menestrel.exe']);
+  }
+});
+
+/** Sur Mac, « Ouvrir avec » propose l'application sans qu'elle prenne la place d'une autre. */
+it.runIf(bundle && process.env.CI)('figure dans « Ouvrir avec » sur Mac', () => {
+  const ask = (name: string) =>
+    execFileSync('osascript', ['-l', 'JavaScript', '-e', `ObjC.import('AppKit'); const file = $.NSURL.fileURLWithPath(${JSON.stringify(inFolder(name))}); const space = $.NSWorkspace.sharedWorkspace; JSON.stringify({ all: ObjC.deepUnwrap(space.URLsForApplicationsToOpenURL(file).valueForKey('path')), first: ObjC.unwrap(space.URLForApplicationToOpenURL(file).path) })`], { encoding: 'utf8' });
+  for (const name of ['livre.epub', 'marées.pdf']) {
+    const { all, first } = JSON.parse(ask(name)) as { all: string[]; first: string };
+    console.log(name, 'est ouvert par', first);
+    expect(all.join(' ')).toContain('Menestrel.app');
+    expect(first).not.toContain('Menestrel.app');
+  }
 });
 
 it('ne rencontre aucune erreur en chemin', () => expect(problems).toEqual([]));
