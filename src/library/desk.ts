@@ -7,6 +7,7 @@ import { later, newVersion } from '../shared/news';
 import { isRunning, type FromEngine } from '../shared/protocol';
 import { loadSettings } from '../shared/settings';
 import { duration, whereIs, type Moment } from '../shared/timeline';
+import { offerActions } from './actions';
 import { lastListened, pageOf, positionId, type Item } from './library';
 import type { Shelf } from './page';
 
@@ -132,7 +133,7 @@ export class Desk {
     get('.auteur').textContent = item.author && `, ${item.author}`;
     const whole = moment.left - (moment.chapterLeft ?? moment.left) > 60;
     get('.ou').textContent = `${whereIs(moment, this.shelf.rate)}.${whole ? ` Le livre entier : ${duration(moment.left / this.shelf.rate)}.` : ''}`;
-    get('.retirer').onclick = () => this.shelf.withdraw(item);
+    offerActions(box, item, this.shelf.withdraw);
   }
 
   #showListening(): void {

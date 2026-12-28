@@ -2,6 +2,7 @@ import { platform } from '#plateforme';
 import { allPositions, type Position } from '../reading/positions';
 import { loadSettings } from '../shared/settings';
 import { duration } from '../shared/timeline';
+import { offerActions } from './actions';
 import { addFiles } from './add';
 import { Desk } from './desk';
 import { coverOf, listItems, pageOf, positionId, removeItem, type Item } from './library';
@@ -51,8 +52,7 @@ function cardOf(item: Item, positions: Shelf['positions'], rate: number): HTMLEl
   const position = positions[positionId(item)];
   get('.avancee i').style.width = `${(position?.share ?? 0) * 100}%`;
   get('.ou').textContent = progress(position, rate);
-  get('.retirer').ariaLabel = `Retirer ${item.title}`;
-  get('.retirer').onclick = () => withdraw(item);
+  offerActions(card, item, withdraw);
   return card;
 }
 
@@ -74,7 +74,13 @@ function progress(position: Position | undefined, rate: number): string {
 }
 
 async function withdraw(item: Item): Promise<void> {
-  if (!confirm(`Retirer « ${item.title} » de ta bibliothèque ? Le fichier d’origine reste sur ton ordinateur.`)) return;
+  // Pas de confirm() : dans l'application, ses boutons sont en anglais et il fige la page.
+  const box = $<HTMLDialogElement>('retrait');
+  box.querySelector('span')!.textContent = item.title;
+  box.returnValue = 'non';
+  box.showModal();
+  await new Promise((closed) => (box.onclose = closed));
+  if (box.returnValue !== 'oui') return;
   desk?.forget(item);
   await removeItem(item);
   URL.revokeObjectURL(covers.get(item.id) ?? '');

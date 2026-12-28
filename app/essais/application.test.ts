@@ -187,6 +187,23 @@ it('range les PDF et les livres, et les retrouve', async () => {
   await reader.click('[data-vue=tout]');
 });
 
+it('retire un document par son menu, après confirmation', async () => {
+  const card = reader.locator('article', { hasText: 'marées' });
+  await card.locator('.actions').click();
+  await card.locator('.retirer').click();
+  await reader.locator('#retrait', { hasText: 'Retirer « marées »' }).getByText('Annuler').click();
+  expect(await shown()).toEqual(['Around the Moon', 'marées']);
+
+  await card.locator('.couverture').click({ button: 'right' });
+  await card.locator('.retirer').click();
+  await reader.click('#retrait [value=oui]');
+  await card.waitFor({ state: 'detached' });
+  expect(await shown()).toEqual(['Around the Moon']);
+  // Le voilà de retour, pour la suite.
+  await drop('livre.epub', 'marées.pdf');
+  await card.waitFor();
+});
+
 it('ouvre un PDF', async () => {
   await reader.click('article:has-text("marées")');
   await ready();

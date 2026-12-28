@@ -1,3 +1,7 @@
+**Retirer un document, plus facilement**
+
+Un bouton « ⋯ » à côté de chaque titre ouvre un petit menu, pour l'écouter ou le retirer. Un clic droit sur la couverture fait pareil. Ton fichier d'origine reste sur ton ordinateur.
+
 **La voix française s'installe toute seule**
 
 Plus besoin de compte ni de fichiers à déposer. Dans Ménestrel, elle se télécharge au premier lancement. Dans l'extension Chrome, un bouton suffit, ou le premier document en français.

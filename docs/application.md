@@ -37,6 +37,7 @@ src/
   library/
     library.ts        les documents gardés, leurs couvertures
     page.ts           la page de la bibliothèque
+    actions.ts        le menu « ⋯ » d'un document
     desk.ts           ce que l'application y ajoute : reprise, recherche, barre d'écoute
   mini/               le mini-lecteur
   welcome/            l'accueil du premier lancement

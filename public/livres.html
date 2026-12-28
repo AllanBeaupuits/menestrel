@@ -54,7 +54,7 @@
         <div class="suite">
           <a class="fort"><svg viewBox="0 0 20 20"><path class="plein" d="M7 4.5v11l9-5.5z"/></svg>Reprendre l’écoute</a>
           <p><b class="titre"></b><span class="auteur"></span><span class="ou"></span></p>
-          <button class="retirer">Retirer</button>
+          <!-- inclure: actions.html -->
         </div>
       </div>
     </section>
@@ -81,11 +81,20 @@
     <a class="revenir"></a>
   </aside>
   <!-- fin -->
+  <dialog id="retrait" aria-labelledby="question" closedby="any">
+    <form method="dialog">
+      <h2 id="question">Retirer « <span></span> » de ta bibliothèque ?</h2>
+      <p>Le fichier d’origine reste sur ton ordinateur.</p>
+      <button value="non" autofocus>Annuler</button>
+      <button value="oui">Retirer</button>
+    </form>
+  </dialog>
   <template id="modele">
     <article>
       <a><span class="couverture"></span><span class="titre"></span><span class="auteur"></span></a>
+      <!-- inclure: actions.html -->
       <span class="avancee"><i></i></span>
-      <p><span class="ou"></span><button class="retirer">Retirer</button></p>
+      <p class="ou"></p>
     </article>
   </template>
 </body>

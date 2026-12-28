@@ -27,7 +27,7 @@ Aucun document ni livre ne quitte l'ordinateur. Les fichiers des voix sont tél�
 
 La première fois, ton ordinateur prévient qu'il ne connaît pas Ménestrel. Le **[guide illustré](docs/installer.md)** montre où cliquer. La voix française s'installe ensuite toute seule.
 
-- Une bibliothèque garde tes livres et tes PDF. « Reprendre l'écoute » retrouve la phrase où tu t'es arrêté.
+- Une bibliothèque garde tes livres et tes PDF. « Reprendre l'écoute » retrouve la phrase où tu t'es arrêté. Pour retirer un document, clique sur « ⋯ » à côté de son titre.
 - L'écoute continue quand tu changes de page, et le mini-lecteur reste au premier plan pendant que tu fais autre chose.
 - Un double-clic sur un PDF ou un EPUB peut l'ouvrir dans Ménestrel : les réglages expliquent comment le choisir.
 
@@ -45,7 +45,7 @@ L'extension prend la place du lecteur PDF de Chrome, pour les PDF en ligne comme
 
 Chrome ne sait pas ouvrir un EPUB : il le télécharge. Clique donc sur l'icône de l'extension pour ouvrir **Mes livres**, puis choisis le fichier ou dépose-le sur la page. L'extension en garde une copie : la fois suivante, il suffit de cliquer sur sa couverture.
 
-« Chapitres » ouvre le sommaire, les deux « A » changent la taille du texte. Retirer un livre n'efface que la copie gardée par l'extension.
+« Chapitres » ouvre le sommaire, les deux « A » changent la taille du texte. Pour retirer un livre, clique sur « ⋯ » à côté de son titre, ou fais un clic droit sur sa couverture : seule la copie gardée par l'extension est effacée.
 
 ## Raccourcis
 
