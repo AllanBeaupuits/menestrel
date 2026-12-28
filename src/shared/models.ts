@@ -10,7 +10,7 @@ const VOICES = `${HUB}/phonon-voices/resolve/main`;
 const MODELS: Record<Lang, string> = {
   // Hugging Face demande un compte pour celle-ci. Gradium permet de la fournir avec une application,
   // sous sa licence : ses fichiers sont donc recopiés dans une Release de ce dépôt.
-  fr: 'https://github.com/AllanBeaupuits/lecteur-pdf/releases/download/voix-francaise',
+  fr: 'https://github.com/AllanBeaupuits/menestrel/releases/download/voix-francaise',
   // La version que phonon-tts utilise par défaut.
   en: `${HUB}/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f`,
 };

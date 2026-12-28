@@ -10,7 +10,7 @@ interface Actions {
   toggle(): void;
 }
 
-const HOME = 'https://github.com/AllanBeaupuits/lecteur-pdf';
+const HOME = 'https://github.com/AllanBeaupuits/menestrel';
 const LINE: MenuItemConstructorOptions = { type: 'separator' };
 
 export function setMenu({ choose, showLibrary, showSettings, showMini, toggle }: Actions): void {

@@ -6,7 +6,7 @@
 | Mac Intel | `Menestrel-Mac-Intel.dmg` |
 | Windows | `Menestrel-Windows.exe` |
 
-Au premier lancement, ton ordinateur prévient qu'il ne connaît pas Ménestrel. Sur Mac, ne choisis pas « Placer dans la corbeille ». Le [guide illustré](https://github.com/AllanBeaupuits/lecteur-pdf/blob/main/docs/installer.md) montre où cliquer.
+Au premier lancement, ton ordinateur prévient qu'il ne connaît pas Ménestrel. Sur Mac, ne choisis pas « Placer dans la corbeille ». Le [guide illustré](https://github.com/AllanBeaupuits/menestrel/blob/main/docs/installer.md) montre où cliquer.
 
 **Installer l'extension Chrome**
 

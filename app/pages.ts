@@ -22,7 +22,7 @@ const TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
 };
 /** La voix française, dans les Releases du dépôt, et là où GitHub garde leurs fichiers. */
-const FRENCH_VOICE = ['https://github.com/AllanBeaupuits/lecteur-pdf/releases/download/', 'https://*.githubusercontent.com/'];
+const FRENCH_VOICE = ['https://github.com/AllanBeaupuits/menestrel/releases/download/', 'https://*.githubusercontent.com/'];
 const HEADERS = {
   'cross-origin-opener-policy': 'same-origin',
   'cross-origin-embedder-policy': 'require-corp',

@@ -1,7 +1,9 @@
 {
-  "name": "lecteur-pdf",
-  "description": "Extension Chrome qui lit les PDF à voix haute, avec une voix neuronale calculée sur l'ordinateur",
+  "name": "menestrel",
+  "description": "Lit à voix haute les PDF et les livres EPUB, avec une voix neuronale calculée sur l'ordinateur",
+  "author": "Allan Beaupuits",
   "license": "MIT",
+  "repository": "github:AllanBeaupuits/menestrel",
   "private": true,
   "type": "module",
   "imports": {

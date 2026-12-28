@@ -2,7 +2,7 @@
 
 import { platform } from '#plateforme';
 
-const LATEST = 'https://api.github.com/repos/AllanBeaupuits/lecteur-pdf/releases/latest';
+const LATEST = 'https://api.github.com/repos/AllanBeaupuits/menestrel/releases/latest';
 const DAY = 24 * 3600 * 1000;
 
 export interface News {

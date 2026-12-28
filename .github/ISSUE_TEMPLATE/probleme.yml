@@ -1,0 +1,33 @@
+name: Signaler un problème
+description: Quelque chose ne marche pas comme prévu
+labels: [bug]
+body:
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Que se passe-t-il ?
+      description: Ce que tu as fait, ce que tu attendais, ce qui s'est passé. Une capture d'écran aide beaucoup.
+    validations:
+      required: true
+  - type: dropdown
+    id: ou
+    attributes:
+      label: Où ?
+      options:
+        - Ménestrel sous Windows
+        - Ménestrel sur Mac Apple (M1 ou plus récent)
+        - Ménestrel sur Mac Intel
+        - L'extension Chrome
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Quelle version ?
+      description: Dans les réglages de Ménestrel, sous « Nouvelles versions », ou dans chrome://extensions.
+      placeholder: 0.4.0
+  - type: input
+    id: document
+    attributes:
+      label: Avec quel document ?
+      description: Un PDF ou un EPUB public, si le problème vient de là. N'envoie rien de confidentiel.

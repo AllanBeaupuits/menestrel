@@ -120,7 +120,7 @@ it('isole les pages et ne leur donne accès à rien', async () => {
 });
 
 it('installe la voix française au premier lancement', async () => {
-  const voice = 'https://github.com/AllanBeaupuits/lecteur-pdf/releases/download/voix-francaise/*';
+  const voice = 'https://github.com/AllanBeaupuits/menestrel/releases/download/voix-francaise/*';
   await reader.route(voice, (route) => route.abort());
   await reader.reload();
   await reader.locator('.alerte', { hasText: 'Vérifie ta connexion' }).waitFor();
@@ -152,7 +152,7 @@ it('accepte aussi les fichiers de la voix, et dit lesquels manquent', async () =
 
 it('annonce une nouvelle version, et n’insiste pas', async () => {
   const installer = await reader.evaluate(() => window.pont.about().then((about) => about.installer));
-  const url = `https://github.com/AllanBeaupuits/lecteur-pdf/releases/download/v99.0.0/${installer}`;
+  const url = `https://github.com/AllanBeaupuits/menestrel/releases/download/v99.0.0/${installer}`;
   await reader.route('https://api.github.com/**', (route) =>
     route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { tag_name: 'v99.0.0', assets: [{ name: 'autre.zip', browser_download_url: '' }, { name: installer, browser_download_url: url }] } }),
   );

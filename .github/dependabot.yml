@@ -1,0 +1,13 @@
+# Une fois par mois, une seule proposition de mise à jour pour les bibliothèques, Electron compris.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      bibliotheques: { patterns: ['*'] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ['*'] }

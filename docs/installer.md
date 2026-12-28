@@ -2,7 +2,7 @@
 
 Ménestrel est gratuit et n'est pas signé : Apple et Microsoft font payer cette signature. La première fois, ton ordinateur prévient donc qu'il ne le connaît pas. Voici comment l'ouvrir quand même. C'est à faire une seule fois par version.
 
-Télécharge-le seulement depuis [la page des versions](https://github.com/AllanBeaupuits/lecteur-pdf/releases/latest) de ce dépôt.
+Télécharge-le seulement depuis [la page des versions](https://github.com/AllanBeaupuits/menestrel/releases/latest) de ce dépôt.
 
 - [Sur Mac](#sur-mac)
 - [Sur Windows](#sur-windows)
@@ -14,8 +14,8 @@ Télécharge-le seulement depuis [la page des versions](https://github.com/Allan
 
 **1. Télécharge la version de ton Mac.** Pour savoir laquelle, ouvre le menu Pomme > « À propos de ce Mac ».
 
-- La ligne « Puce » dit Apple M1, M2 ou plus : [Menestrel-Mac-Apple.dmg](https://github.com/AllanBeaupuits/lecteur-pdf/releases/latest/download/Menestrel-Mac-Apple.dmg)
-- La ligne « Processeur » dit Intel : [Menestrel-Mac-Intel.dmg](https://github.com/AllanBeaupuits/lecteur-pdf/releases/latest/download/Menestrel-Mac-Intel.dmg)
+- La ligne « Puce » dit Apple M1, M2 ou plus : [Menestrel-Mac-Apple.dmg](https://github.com/AllanBeaupuits/menestrel/releases/latest/download/Menestrel-Mac-Apple.dmg)
+- La ligne « Processeur » dit Intel : [Menestrel-Mac-Intel.dmg](https://github.com/AllanBeaupuits/menestrel/releases/latest/download/Menestrel-Mac-Intel.dmg)
 
 **2. Ouvre le fichier téléchargé, puis glisse Ménestrel dans Applications.**
 
@@ -33,7 +33,7 @@ Télécharge-le seulement depuis [la page des versions](https://github.com/Allan
 
 ## Sur Windows
 
-**1. Télécharge** [Menestrel-Windows.exe](https://github.com/AllanBeaupuits/lecteur-pdf/releases/latest/download/Menestrel-Windows.exe). Si ton navigateur hésite, choisis de conserver le fichier.
+**1. Télécharge** [Menestrel-Windows.exe](https://github.com/AllanBeaupuits/menestrel/releases/latest/download/Menestrel-Windows.exe). Si ton navigateur hésite, choisis de conserver le fichier.
 
 **2. Ouvre le fichier téléchargé.** Windows t'arrête. Clique sur « Informations complémentaires ».
 
