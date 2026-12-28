@@ -119,13 +119,34 @@ it('isole les pages et ne leur donne accès à rien', async () => {
   expect(await reader.evaluate(() => fetch('https://example.com').then(() => 'passé', () => 'refusé'))).toBe('refusé');
 });
 
-it('accueille au premier lancement, et dit quels fichiers de la voix manquent', async () => {
-  await drop('livre.epub');
-  await reader.locator('.alerte', { hasText: 'Il manque encore config.json, tokenizer.json et model.q8.gguf.' }).waitFor();
-  await drop('config (1).json');
+it('installe la voix française au premier lancement', async () => {
+  const voice = 'https://github.com/AllanBeaupuits/lecteur-pdf/releases/download/voix-francaise/*';
+  await reader.route(voice, (route) => route.abort());
+  await reader.reload();
+  await reader.locator('.alerte', { hasText: 'Vérifie ta connexion' }).waitFor();
+  await reader.unroute(voice);
+
+  const files: Record<string, string> = { 'config.json': '{"flow_lm":{}}', 'tokenizer.json': '{"model":{"vocab":{}}}', 'model.q8.gguf': 'GGUF' };
+  await reader.route(voice, (route) => route.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: files[route.request().url().split('/').pop()!]! }));
+  await reader.click('#reessayer');
+  await reader.click('#ouvrir');
+  await reader.waitForURL(/livres\.html/);
+  await reader.unroute(voice);
+
+  await reader.click('#reglages');
+  const french = reader.locator('[data-langue=fr]');
+  await french.locator('.supprimer').click();
+  await french.locator('.installer').waitFor();
+});
+
+it('accepte aussi les fichiers de la voix, et dit lesquels manquent', async () => {
+  await reader.click('details summary');
+  await reader.setInputFiles('#fichiers', inFolder('livre.epub'));
+  await reader.locator('.erreur', { hasText: 'Il manque encore config.json, tokenizer.json et model.q8.gguf.' }).waitFor();
+  await reader.setInputFiles('#fichiers', inFolder('config (1).json'));
   await reader.locator('.recu', { hasText: 'config.json' }).waitFor();
   expect(await reader.locator('.recu').count()).toBe(1);
-  await reader.click('#passer');
+  await reader.click('#retour');
   await reader.waitForURL(/livres\.html/);
 });
 
@@ -219,13 +240,15 @@ it('montre le mini-lecteur, même sans écoute', async () => {
 /** Hugging Face n'est pas joignable partout. Sur GitHub, il l'est, et cet essai compte. */
 const online = process.env.CI || (await fetch('https://huggingface.co', { method: 'HEAD' }).then((r) => r.ok, () => false));
 
-it.runIf(online)('lit avec la voix anglaise, d’une page à l’autre et après un redémarrage', { timeout: 240_000 }, async () => {
+it.runIf(online)('lit avec les vraies voix, d’une page à l’autre et après un redémarrage', { timeout: 420_000 }, async () => {
   await reader.click('#reglages');
-  const english = reader.locator('[data-langue=en]');
-  await english.locator('.installer').click();
-  await english.locator('.essayer').click({ timeout: 180_000 });
-  await english.locator('.mesure', { hasText: 'de voix par seconde' }).waitFor({ timeout: 90_000 });
-  console.log(process.platform, process.arch, await english.locator('.mesure').textContent());
+  for (const lang of ['fr', 'en']) {
+    const voice = reader.locator(`[data-langue=${lang}]`);
+    await voice.locator('.installer').click();
+    await voice.locator('.essayer').click({ timeout: 120_000 });
+    await voice.locator('.mesure', { hasText: 'de voix par seconde' }).waitFor({ timeout: 90_000 });
+    console.log(process.platform, process.arch, lang, await voice.locator('.mesure').textContent());
+  }
   await reader.click('#retour');
 
   // Le mini-lecteur suit l'écoute et la commande.

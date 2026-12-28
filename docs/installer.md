@@ -6,7 +6,7 @@ Télécharge-le seulement depuis [la page des versions](https://github.com/Allan
 
 - [Sur Mac](#sur-mac)
 - [Sur Windows](#sur-windows)
-- [Installer la voix française](#installer-la-voix-française)
+- [Les voix](#les-voix)
 - [Passer à une nouvelle version](#passer-à-une-nouvelle-version)
 - [Désinstaller](#désinstaller)
 
@@ -45,14 +45,13 @@ Télécharge-le seulement depuis [la page des versions](https://github.com/Allan
 
 Sur un ordinateur géré par une école ou une entreprise, ce bouton peut manquer : seul l'administrateur peut alors autoriser l'installation.
 
-## Installer la voix française
+## Les voix
 
-Au premier lancement, Ménestrel te guide. Il te faut un compte gratuit chez Hugging Face, le site qui héberge la voix.
+Au premier lancement, la voix française s'installe toute seule (75 Mo). Tu peux continuer sans attendre : elle s'installera alors au premier texte en français. La voix anglaise fait de même au premier texte en anglais.
 
-1. Clique sur « Ouvrir la page », connecte-toi, puis clique sur **Agree and access repository** pour accepter les conditions de Gradium. La voix est réservée à un usage non commercial.
-2. Reviens dans Ménestrel. Télécharge les trois fichiers et dépose-les dans le cadre, ensemble ou un par un. Ménestrel coche ceux qu'il a reçus.
+La voix française est l'œuvre de Gradium, qui la réserve à un usage non commercial.
 
-La voix anglaise ne demande rien : elle s'installe au premier texte en anglais.
+Si le téléchargement ne marche pas, les réglages permettent de l'installer à partir de fichiers téléchargés à la main.
 
 ## Passer à une nouvelle version
 

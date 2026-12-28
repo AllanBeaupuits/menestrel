@@ -50,8 +50,6 @@ export interface FromEngine {
   moment?: Moment;
   /** Détail à montrer : avancement du téléchargement, ou cause de l'erreur. */
   message?: string;
-  /** La voix française n'est pas installée. */
-  missingVoice?: boolean;
   /** Secondes de voix produites par seconde de calcul. */
   speed?: number;
 }

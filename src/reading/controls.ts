@@ -231,8 +231,7 @@ export class ReadingControls {
     if (this.#state === 'error') {
       this.#active = false;
       this.#state = 'paused';
-      if (next.missingVoice) this.notify(next.message!, 'Installer la voix', () => platform.openSettings());
-      else this.notify(next.message ?? 'La lecture s’est arrêtée.');
+      this.notify(next.message ?? 'La lecture s’est arrêtée.');
     } else {
       this.notify(next.message ?? '');
     }

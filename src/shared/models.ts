@@ -4,13 +4,15 @@
 import type { Lang } from './protocol';
 
 const HUB = 'https://huggingface.co/gradium';
-export const FRENCH_PAGE = `${HUB}/phonon-40m-fr`;
 const VOICES = `${HUB}/phonon-voices/resolve/main`;
 
-const MODELS: Record<Lang, { url: string; needsAccount: boolean }> = {
-  fr: { url: `${FRENCH_PAGE}/resolve/main`, needsAccount: true },
+/** Là où se téléchargent les fichiers de chaque voix. */
+const MODELS: Record<Lang, string> = {
+  // Hugging Face demande un compte pour celle-ci. Gradium permet de la fournir avec une application,
+  // sous sa licence : ses fichiers sont donc recopiés dans une Release de ce dépôt.
+  fr: 'https://github.com/AllanBeaupuits/lecteur-pdf/releases/download/voix-francaise',
   // La version que phonon-tts utilise par défaut.
-  en: { url: `${HUB}/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f`, needsAccount: false },
+  en: `${HUB}/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f`,
 };
 
 type Part = 'config' | 'tokenizer' | 'weights';
@@ -36,7 +38,7 @@ export async function open(lang: Lang) {
   const urls: string[] = [];
   const read = async (part: Part) => {
     const hit = await cache.match(keyOf(lang, part));
-    if (!hit) throw new MissingVoiceError();
+    if (!hit) throw new Error('La voix n’est pas installée.');
     const url = URL.createObjectURL(await hit.blob());
     urls.push(url);
     return url;
@@ -45,29 +47,15 @@ export async function open(lang: Lang) {
   return { spec: { config: config!, tokenizer: tokenizer!, weights: { q8: q8! } }, release: () => urls.forEach((u) => URL.revokeObjectURL(u)) };
 }
 
-export class MissingVoiceError extends Error {
-  constructor() {
-    super('La voix française n’est pas encore installée.');
-  }
-}
-
-/** Hugging Face refuse le téléchargement : compte non connecté, ou conditions non acceptées. */
-export class AccessError extends Error {}
-
-/**
- * Télécharge une voix. Pour le français, c'est avec la session Hugging Face déjà ouverte dans
- * Chrome, donc avec les droits de la personne qui a accepté les conditions de Gradium.
- */
+/** Télécharge une voix. `onProgress` suit le plus gros des trois fichiers, en octets. */
 export async function install(lang: Lang, onProgress: (loaded: number, total: number) => void): Promise<void> {
-  const { url, needsAccount } = MODELS[lang];
   const found = {} as Record<Part, Blob>;
   for (const part of PARTS) {
-    const file = `${url}/${FILES[part]}`;
+    const file = `${MODELS[lang]}/${FILES[part]}`;
     // La version 0.1.0 laissait phonon-tts ranger la voix anglaise dans son propre cache.
-    const response = (await caches.match(file)) ?? (await fetch(file, { credentials: needsAccount ? 'include' : 'omit' }).catch(() => null));
-    if (!response) throw new Error('Impossible de joindre Hugging Face. Vérifie ta connexion.');
-    if (response.status === 401 || response.status === 403) throw new AccessError();
-    if (!response.ok || !response.body) throw new Error(`Hugging Face a répondu par une erreur ${response.status}.`);
+    const response = (await caches.match(file)) ?? (await fetch(file, { credentials: 'omit' }).catch(() => null));
+    if (!response) throw new Error('Impossible de télécharger la voix. Vérifie ta connexion, puis réessaie.');
+    if (!response.ok || !response.body) throw new Error(`Le site qui héberge la voix a répondu par une erreur ${response.status}.`);
     const total = Number(response.headers.get('content-length')) || 0;
     const chunks: BlobPart[] = [];
     let loaded = 0;

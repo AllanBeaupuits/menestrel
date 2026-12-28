@@ -13,8 +13,8 @@ Au premier lancement, ton ordinateur prévient qu'il ne connaît pas Ménestrel.
 1. Télécharge `lecteur-pdf.zip` ci-dessous, et non « Source code », qui ne contient que le code source.
 2. Décompresse-le dans un dossier que tu garderas. Sous Windows : clic droit, puis « Extraire tout ».
 3. Dans `chrome://extensions`, active le mode développeur, puis « Charger l'extension non empaquetée » et choisis ce dossier.
-4. La page de réglages s'ouvre : suis ses indications pour accepter les conditions de la voix française et l'installer.
+4. La page de réglages s'ouvre : appuie sur « Installer la voix ».
 
 Il faut Chrome 151 ou plus récent. Pour mettre l'extension à jour, remplace le contenu du dossier par celui du nouveau zip, puis clique sur sa flèche de rechargement dans `chrome://extensions`.
 
-La voix française (Phonon 40M, de Gradium) est réservée à un usage non commercial et n'est incluse dans aucun de ces fichiers. La voix et tes positions de lecture sont conservées d'une version à l'autre.
+La voix française est [Phonon 40M](https://huggingface.co/gradium/phonon-40m-fr), de Gradium, sous licence [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.fr) : elle est réservée à un usage non commercial. Les voix et tes positions de lecture sont conservées d'une version à l'autre.

@@ -2,7 +2,7 @@
 // dans l'extension : aucun script venu d'ailleurs, et l'isolement qui permet à la voix
 // d'utiliser plusieurs cœurs.
 
-import { app, protocol, type CustomScheme } from 'electron';
+import { app, protocol, session, type CustomScheme } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { extname, join, sep } from 'node:path';
 
@@ -21,6 +21,8 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
 };
+/** La voix française, dans les Releases du dépôt, et là où GitHub garde leurs fichiers. */
+const FRENCH_VOICE = ['https://github.com/AllanBeaupuits/lecteur-pdf/releases/download/', 'https://*.githubusercontent.com/'];
 const HEADERS = {
   'cross-origin-opener-policy': 'same-origin',
   'cross-origin-embedder-policy': 'require-corp',
@@ -32,14 +34,18 @@ const HEADERS = {
     "img-src 'self' blob: data:",
     "font-src 'self' blob: data:",
     'media-src blob:',
-    // Les voix viennent de Hugging Face, et le numéro de la dernière version de GitHub.
-    "connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://api.github.com",
+    // Les voix viennent de Hugging Face et de GitHub, qui donne aussi le numéro de la dernière version.
+    `connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://api.github.com ${FRENCH_VOICE.join(' ')}`,
     "base-uri 'none'",
     "form-action 'self'",
   ].join('; '),
 };
 
 export function serve(): void {
+  // GitHub ne dit pas qu'une page peut lire ces fichiers : on le dit à sa place.
+  session.defaultSession.webRequest.onHeadersReceived({ urls: FRENCH_VOICE.map((url) => `${url}*`) }, ({ responseHeaders }, answer) =>
+    answer({ responseHeaders: { ...responseHeaders, 'access-control-allow-origin': ['*'] } }),
+  );
   const root = join(app.getAppPath(), 'pages') + sep;
   protocol.handle('app', async ({ url }) => {
     const { pathname } = new URL(url);

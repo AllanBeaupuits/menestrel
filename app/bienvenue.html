@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width">
   <title>Bienvenue dans Ménestrel</title>
   <link rel="stylesheet" href="base.css">
-  <link rel="stylesheet" href="voix.css">
   <script type="module" src="bienvenue.js"></script>
 </head>
 <body class="bienvenue">
@@ -17,22 +16,17 @@
   </section>
   <main>
     <div>
-      <h2>Installe la voix française</h2>
-      <p class="discret">C’est à faire une seule fois. La voix vient de Gradium, elle est gratuite pour un usage personnel.</p>
-      <ol>
-        <li><p>Sur la page de la voix, connecte-toi à Hugging Face et clique sur «&nbsp;Agree and access repository&nbsp;». Le compte est gratuit.</p><button id="page">Ouvrir la page<svg viewBox="0 0 20 20"><path d="M8 5.5H5.5v9h9V12M11 5h4v4m0-4-6 6"/></svg></button></li>
-        <li>
-          <p>Télécharge ces trois fichiers, puis dépose-les ici.</p>
-          <!-- inclure: fichiers-voix.html -->
-          <p class="alerte" role="alert" hidden></p>
-        </li>
-      </ol>
+      <h2 id="titre" role="status">La voix française s’installe</h2>
+      <p id="detail">C’est à faire une seule fois.</p>
+      <progress max="1" aria-labelledby="titre"></progress>
+      <p class="alerte" role="alert" hidden></p>
       <div class="suite">
-        <p id="prete" role="status"></p>
         <button class="fort" id="ouvrir" hidden>Ouvrir ma bibliothèque</button>
-        <button class="lien" id="passer">Passer cette étape</button>
-        <p class="discret" id="plustard">Tu la retrouveras dans les réglages. La voix anglaise, elle, s’installe sans compte.</p>
+        <button class="fort" id="reessayer" hidden>Réessayer</button>
+        <button class="lien" id="passer">Continuer sans attendre</button>
+        <p class="discret" id="plustard">Elle s’installera alors au premier texte en français.</p>
       </div>
+      <p class="discret licence">Cette voix, <a href="https://huggingface.co/gradium/phonon-40m-fr" target="_blank">Phonon 40M</a>, est l’œuvre de Gradium. Elle est réservée à un usage non commercial, sous licence <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.fr" target="_blank">CC BY-NC 4.0</a>.</p>
     </div>
   </main>
 </body>

@@ -1,10 +1,10 @@
-// Le premier lancement de l'application : installer la voix française, ou remettre à plus tard.
+// Le premier lancement de l'application : la voix française s'installe toute seule.
 
 import { platform } from '#plateforme';
-import { receiveVoice } from '../options/files';
-import { FRENCH_PAGE, isInstalled } from '../shared/models';
+import { install, isInstalled } from '../shared/models';
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+const bar = $<HTMLProgressElement>('progress');
 
 async function leave(): Promise<void> {
   await platform.write('accueil', true);
@@ -12,21 +12,37 @@ async function leave(): Promise<void> {
   location.replace('livres.html');
 }
 
-function fail(text: string): void {
-  $('.alerte').hidden = !text;
-  $('.alerte').textContent = text;
+/** Montre où en est l'installation : en cours, finie ou arrêtée. */
+function show(title: string, detail: string, state: 'running' | 'done' | 'failed', error = ''): void {
+  $('#titre').textContent = title;
+  $('#detail').textContent = detail;
+  $('.alerte').textContent = error;
+  $('.alerte').hidden = !error;
+  bar.hidden = state !== 'running';
+  $('#ouvrir').hidden = state !== 'done';
+  $('#reessayer').hidden = state !== 'failed';
+  $('#passer').hidden = $('#plustard').hidden = state === 'done';
 }
 
-function finish(): void {
-  $('#prete').textContent = 'La voix est installée.';
-  $('#passer').hidden = $('#plustard').hidden = true;
-  $('#ouvrir').hidden = false;
-  $('#ouvrir').focus();
+async function start(): Promise<void> {
+  bar.removeAttribute('value');
+  show('La voix française s’installe', 'C’est à faire une seule fois.', 'running');
+  try {
+    await install('fr', (loaded, total) => {
+      if (!total) return;
+      bar.value = loaded / total;
+      $('#detail').textContent = `${Math.round(loaded / 1e6)} sur ${Math.round(total / 1e6)} Mo. C’est à faire une seule fois.`;
+    });
+    show('La voix française est installée', 'Il ne reste qu’à ajouter un PDF ou un livre.', 'done');
+    $('#ouvrir').focus();
+  } catch (error) {
+    show('La voix française n’est pas installée', 'Le téléchargement s’est arrêté.', 'failed', error instanceof Error ? error.message : String(error));
+  }
 }
 
-$('#page').onclick = () => platform.openLink(FRENCH_PAGE);
 $('#passer').onclick = $('#ouvrir').onclick = leave;
-receiveVoice(document.body, finish, fail);
+$('#reessayer').onclick = start;
 
 // Déjà installée, par une version qui n'avait pas cet accueil.
 if (await isInstalled('fr')) await leave();
+else await start();

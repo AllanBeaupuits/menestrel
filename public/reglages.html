@@ -12,7 +12,6 @@
   <link rel="icon" href="icons/32.png">
   <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="reglages.css">
-  <link rel="stylesheet" href="voix.css">
   <script type="module" src="reglages.js"></script>
 </head>
 <body class="reglages">
@@ -32,28 +31,22 @@
     <section data-langue="fr" id="voix">
       <h2>Voix française</h2>
       <div class="absente" hidden>
-        <p>La voix vient de Gradium. Elle est gratuite pour un usage personnel, à condition d’accepter ses conditions une fois.</p>
-        <!-- extension -->
-        <ol>
-          <li><p>Sur la page du modèle, connecte-toi à Hugging Face, puis clique sur « Agree and access repository » pour accepter les conditions.</p><button id="page">Ouvrir la page du modèle</button></li>
-          <li><p>Reviens ici et installe la voix. Elle pèse 75 Mo et reste ensuite disponible hors ligne.</p><button class="installer fort">Installer la voix</button><progress class="avance" max="1" value="0" hidden></progress></li>
-        </ol>
+        <p>Elle pèse 75 Mo et reste ensuite disponible hors ligne. Sans rien faire, elle s’installera au premier texte en français.</p>
+        <button class="installer fort">Installer la voix</button><progress class="avance" max="1" value="0" hidden></progress>
         <p class="erreur alerte" role="alert" hidden></p>
-        <details id="main">
+        <details>
           <summary>Installer à partir de fichiers téléchargés à la main</summary>
-          <!-- inclure: fichiers-voix.html -->
+          <p>Si le téléchargement ne marche pas, connecte-toi à Hugging Face sur <a href="https://huggingface.co/gradium/phonon-40m-fr" target="_blank">la page de la voix</a> et clique sur « Agree and access repository ». Télécharge ensuite ces trois fichiers, puis dépose-les ici.</p>
+          <div id="depot">
+            <ul>
+              <li data-fichier="config"><i><svg viewBox="0 0 20 20"><path d="m5.5 10.5 3 3 6-7"/></svg></i><b>config.json</b><a href="https://huggingface.co/gradium/phonon-40m-fr/resolve/main/config.json?download=true" target="_blank">Télécharger</a><span>Reçu</span></li>
+              <li data-fichier="tokenizer"><i><svg viewBox="0 0 20 20"><path d="m5.5 10.5 3 3 6-7"/></svg></i><b>tokenizer.json</b><a href="https://huggingface.co/gradium/phonon-40m-fr/resolve/main/tokenizer.json?download=true" target="_blank">Télécharger</a><span>Reçu</span></li>
+              <li data-fichier="weights"><i><svg viewBox="0 0 20 20"><path d="m5.5 10.5 3 3 6-7"/></svg></i><b>model.q8.gguf</b><small>75 Mo</small><a href="https://huggingface.co/gradium/phonon-40m-fr/resolve/main/model.q8.gguf?download=true" target="_blank">Télécharger</a><span>Reçu</span></li>
+            </ul>
+            <button id="choisir">Choisir les fichiers</button>
+            <input id="fichiers" type="file" multiple hidden>
+          </div>
         </details>
-        <!-- fin -->
-        <!-- application -->
-        <ol>
-          <li><p>Sur la page de la voix, connecte-toi à Hugging Face, puis clique sur « Agree and access repository » pour accepter les conditions.</p><button id="page">Ouvrir la page de la voix</button></li>
-          <li>
-            <p>Télécharge ces trois fichiers, puis dépose-les ici. La voix reste ensuite disponible hors ligne.</p>
-            <!-- inclure: fichiers-voix.html -->
-          </li>
-        </ol>
-        <p class="erreur alerte" role="alert" hidden></p>
-        <!-- fin -->
       </div>
       <div class="presente" hidden>
         <div class="ligne">
@@ -63,12 +56,13 @@
         </div>
         <p class="mesure" role="status">Le premier extrait prend quelques secondes, le temps de charger la voix.</p>
       </div>
+      <p class="licence">Cette voix, <a href="https://huggingface.co/gradium/phonon-40m-fr" target="_blank">Phonon 40M</a>, est l’œuvre de Gradium. Elle est réservée à un usage non commercial, sous licence <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.fr" target="_blank">CC BY-NC 4.0</a>.</p>
     </section>
 
     <section data-langue="en">
       <h2>Voix anglaise</h2>
       <div class="absente" hidden>
-        <p>Elle est libre et ne demande aucun compte. Elle pèse 65 Mo et reste ensuite disponible hors ligne. Sans rien faire, elle s’installera au premier texte en anglais.</p>
+        <p>Elle pèse 65 Mo et reste ensuite disponible hors ligne. Sans rien faire, elle s’installera au premier texte en anglais.</p>
         <button class="installer fort">Installer la voix</button><progress class="avance" max="1" value="0" hidden></progress>
         <p class="erreur alerte" role="alert" hidden></p>
       </div>

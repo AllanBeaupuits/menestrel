@@ -15,7 +15,7 @@ Les deux partagent la même lecture :
 - La vitesse se règle sans déformer la voix, et chaque document retient où tu t'es arrêté.
 - Le français et l'anglais sont reconnus automatiquement.
 
-Aucun document ni livre ne quitte l'ordinateur. Les fichiers de la voix sont téléchargés une fois, depuis Hugging Face. Ménestrel demande aussi à GitHub, une fois par jour au plus, s'il existe une nouvelle version : cela se désactive dans les réglages.
+Aucun document ni livre ne quitte l'ordinateur. Les fichiers des voix sont téléchargés une fois, depuis GitHub et Hugging Face. Ménestrel demande aussi à GitHub, une fois par jour au plus, s'il existe une nouvelle version : cela se désactive dans les réglages.
 
 ## Ménestrel, pour Mac et Windows
 
@@ -25,7 +25,7 @@ Aucun document ni livre ne quitte l'ordinateur. Les fichiers de la voix sont té
 | Mac Intel | [Menestrel-Mac-Intel.dmg](https://github.com/AllanBeaupuits/lecteur-pdf/releases/latest/download/Menestrel-Mac-Intel.dmg) |
 | Windows | [Menestrel-Windows.exe](https://github.com/AllanBeaupuits/lecteur-pdf/releases/latest/download/Menestrel-Windows.exe) |
 
-La première fois, ton ordinateur prévient qu'il ne connaît pas Ménestrel. Le **[guide illustré](docs/installer.md)** montre où cliquer. L'écran d'accueil t'aide ensuite à installer la voix française.
+La première fois, ton ordinateur prévient qu'il ne connaît pas Ménestrel. Le **[guide illustré](docs/installer.md)** montre où cliquer. La voix française s'installe ensuite toute seule.
 
 - Une bibliothèque garde tes livres et tes PDF. « Reprendre l'écoute » retrouve la phrase où tu t'es arrêté.
 - L'écoute continue quand tu changes de page, et le mini-lecteur reste au premier plan pendant que tu fais autre chose.
@@ -39,9 +39,7 @@ L'extension prend la place du lecteur PDF de Chrome, pour les PDF en ligne comme
 
 1. Télécharge [`lecteur-pdf.zip`](https://github.com/AllanBeaupuits/lecteur-pdf/releases/latest/download/lecteur-pdf.zip) et décompresse-le dans un dossier que tu garderas. Le bouton « Code > Download ZIP » de GitHub ne convient pas : il ne donne que le code source.
 2. Dans `chrome://extensions`, active le **Mode développeur**, puis **Charger l'extension non empaquetée** et choisis ce dossier.
-3. La page de réglages s'ouvre. Va sur la [page du modèle](https://huggingface.co/gradium/phonon-40m-fr), connecte-toi à Hugging Face et clique sur **Agree and access repository**.
-4. Reviens dans les réglages et appuie sur **Installer la voix** (75 Mo). Si Hugging Face refuse, télécharge à la main `config.json`, `tokenizer.json` et `model.q8.gguf`, et dépose-les au même endroit.
-5. Pour les textes en anglais, installe aussi la **voix anglaise** (65 Mo, sans compte). Sinon, elle s'installera au premier document en anglais.
+3. La page de réglages s'ouvre : appuie sur **Installer la voix** (75 Mo). Sinon, elle s'installera au premier document en français. La voix anglaise (65 Mo) fait de même.
 
 ### Lire un livre EPUB
 
@@ -119,6 +117,6 @@ L'extension et Ménestrel sortent ensemble, avec le même numéro. Raconte ce qu
 
 Le code de ce dépôt est sous [licence MIT](LICENSE) : tu peux le réutiliser et le modifier en gardant la mention d'auteur. Elle ne couvre ni les voix ni les bibliothèques, qui ont chacune la leur.
 
-- [Phonon 40M français](https://huggingface.co/gradium/phonon-40m-fr), de Gradium : CC BY-NC 4.0, **usage non commercial**. Ses fichiers ne sont pas dans ce dépôt et ne doivent pas y être ajoutés.
+- [Phonon 40M français](https://huggingface.co/gradium/phonon-40m-fr), de Gradium : CC BY-NC 4.0, **usage non commercial**. Une copie de ses fichiers, sans modification, est dans la Release [voix-francaise](https://github.com/AllanBeaupuits/lecteur-pdf/releases/tag/voix-francaise) : c'est là que Ménestrel et l'extension la prennent. Elle garde sa licence, et ses fichiers ne doivent pas être ajoutés au code.
 - [Phonon 31M anglais](https://huggingface.co/gradium/phonon-31m-en) : Apache 2.0.
 - [phonon-tts](https://www.npmjs.com/package/phonon-tts) : MIT ou Apache 2.0. [pdf.js](https://github.com/mozilla/pdf.js) : Apache 2.0. [fflate](https://github.com/101arrowz/fflate) : MIT. [franc](https://github.com/wooorm/franc) et [Electron](https://github.com/electron/electron) : MIT.

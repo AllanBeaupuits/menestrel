@@ -20,7 +20,6 @@ export const platform: Platform = {
     return main ? { language: main.language.slice(0, 2), sure: isReliable && main.percentage > 70 } : null;
   },
   openSettings: () => void chrome.runtime.openOptionsPage(),
-  openLink: (url) => void chrome.tabs.create({ url }),
 
   oneWindow: false,
   openedFile: openPdf,

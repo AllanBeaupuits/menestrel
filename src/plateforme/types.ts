@@ -45,7 +45,6 @@ export interface Platform {
   /** La langue d'un texte, comme « fr ». `sure` : on peut la croire plutôt que le document. */
   detectLanguage(text: string): Promise<{ language: string; sure: boolean } | null>;
   openSettings(): void;
-  openLink(url: string): void;
 
   /**
    * Toutes les pages se succèdent dans une même fenêtre : c'est l'application. La bibliothèque y

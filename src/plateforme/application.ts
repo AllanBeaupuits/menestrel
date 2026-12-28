@@ -26,7 +26,6 @@ export const platform: Platform = {
   },
   openSettings: () => location.assign('reglages.html'),
   // app/principal.ts envoie les liens au navigateur.
-  openLink: (url) => void window.open(url),
 
   oneWindow: true,
   desktop: pont,

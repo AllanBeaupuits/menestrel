@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Lecteur PDF",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Lit à voix haute les PDF et les livres EPUB, avec une voix naturelle calculée sur ton ordinateur.",
   "minimum_chrome_version": "151",
   "icons": { "16": "icons/16.png", "24": "icons/24.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
@@ -10,7 +10,10 @@
   "options_ui": { "page": "reglages.html", "open_in_tab": true },
   "mime_types_handler": { "application/pdf": { "handler_url": "lecteur.html" } },
   "permissions": ["offscreen", "storage", "unlimitedStorage"],
-  "host_permissions": ["https://huggingface.co/*", "https://*.huggingface.co/*", "https://*.hf.co/*"],
+  "host_permissions": [
+    "https://huggingface.co/*", "https://*.huggingface.co/*", "https://*.hf.co/*",
+    "https://github.com/AllanBeaupuits/lecteur-pdf/*", "https://*.githubusercontent.com/*"
+  ],
   "commands": {
     "lecture-pause": {
       "suggested_key": { "default": "Alt+P" },

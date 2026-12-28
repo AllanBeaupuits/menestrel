@@ -9,7 +9,7 @@ Ménestrel est une application autonome qui lit à voix haute les PDF et les liv
 | Socle | Electron | Il embarque le moteur de Chrome : l'affichage et la voix se comportent comme dans l'extension, sur Mac comme sur Windows. Le prix est le poids, environ 100 à 150 Mo sans les voix. |
 | Installateurs | electron-builder, sur les machines de GitHub | Un `.dmg` pour Mac (Apple et Intel), un `.exe` pour Windows, sans posséder les deux ordinateurs. |
 | Signature | Aucune au début | Un avertissement s'affiche au premier lancement. Un guide illustré l'explique. |
-| Voix française | Installée à part par chaque personne, comme dans l'extension | Elle n'est jamais fournie avec l'application. On dépose ses trois fichiers, et la connexion à Hugging Face pourra venir après. |
+| Voix française | Téléchargée au premier lancement, depuis une Release de ce dépôt | Hugging Face demande un compte pour la télécharger. Gradium permet de la fournir avec une application, sous sa licence : usage non commercial, en citant Gradium. Elle n'est ni dans le code, ni dans les installateurs. |
 | Données | Tout reste sur l'ordinateur | Aucun compte, aucune mesure d'usage. Seul le numéro de la dernière version est demandé à GitHub. |
 
 ## Ce qui a été vérifié
@@ -152,7 +152,7 @@ La touche lecture du clavier passe par la « session média » de Chrome, déjà
 
 **Terminé quand** quelqu'un qui ne connaît pas le projet l'installe et écoute un livre sans aide.
 
-L'accueil s'affiche tant que la personne n'a ni installé la voix ni passé l'étape. Un document ouvert d'un double-clic attend la fin de l'accueil, puis s'ouvre.
+L'accueil télécharge la voix et montre son avancement. Il s'affiche tant que la personne ne l'a pas quitté. Si elle continue sans attendre, la voix s'installe au premier texte en français. Un document ouvert d'un double-clic attend la fin de l'accueil, puis s'ouvre.
 
 Les avertissements du guide ont été relevés sur les machines de GitHub, en ouvrant Ménestrel comme s'il venait d'être téléchargé. Sur Mac, le bouton mis en avant est « Placer dans la corbeille » : le guide insiste sur « Terminé ».
 
@@ -160,7 +160,6 @@ L'annonce compare le numéro de la dernière Release à celui de l'application, 
 
 ### 6. Ensuite, selon l'accueil
 
-- Bouton « Se connecter avec Hugging Face », à la place des trois fichiers.
 - Microsoft Store : inscription gratuite pour un particulier, et signature comprise.
 - Compte développeur Apple, environ 99 $ par an, si l'application sert vraiment sur Mac.
 
@@ -168,7 +167,7 @@ L'annonce compare le numéro de la dernière Release à celui de l'application, 
 
 - Les tests actuels, communs aux deux cibles.
 - Des tests qui lancent la vraie application sur les machines Linux, Mac et Windows de GitHub : ouvrir un PDF, ouvrir un EPUB, avancer d'une phrase, fermer et reprendre.
-- Une phrase calculée avec la voix anglaise, qui se télécharge sans compte, pour mesurer la vitesse sur chaque système.
+- Un extrait calculé avec chaque voix, pour mesurer la vitesse sur chaque système.
 - À la main, sur de vrais ordinateurs : l'installation, l'avertissement de sécurité, le son, la touche lecture.
 
 ## Risques
@@ -176,6 +175,6 @@ L'annonce compare le numéro de la dernière Release à celui de l'application, 
 | Risque | Réponse |
 | --- | --- |
 | Mac déclare l'application « endommagée » au lieu de proposer de l'ouvrir | Lui donner une signature locale, gratuite, qu'electron-builder sait poser. GitHub la vérifie à chaque construction ; reste à voir ce que dit un Mac après un téléchargement. |
-| L'installation de la voix décourage | Un écran de premier lancement qui guide pas à pas et dit quel fichier manque. Ensuite, la connexion à Hugging Face. |
+| Gradium change ses conditions | La copie peut être retirée de sa Release. Les réglages permettent toujours d'installer la voix à partir de ses trois fichiers. |
 | La voix est trop lente sur un petit ordinateur | C'est parfois limite sur le Mac Intel de GitHub. L'annoncer dans les réglages comme le fait l'extension, essayer le calcul sur la carte graphique. |
 | Une faille d'Electron | Mettre Electron à jour à chaque version publiée. |

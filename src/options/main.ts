@@ -2,9 +2,7 @@ import { platform } from '#plateforme';
 import { listItems } from '../library/library';
 import { EngineClient } from '../shared/engine-client';
 import { onMac, showLocalKeys } from '../shared/keys';
-import {
-  AccessError, FRENCH_PAGE, install, isInstalled, listVoices, remove, voiceLabel,
-} from '../shared/models';
+import { install, isInstalled, listVoices, remove, voiceLabel } from '../shared/models';
 import type { FromEngine, Lang } from '../shared/protocol';
 import { newVersion } from '../shared/news';
 import { loadSettings, saveSettings } from '../shared/settings';
@@ -35,8 +33,7 @@ class VoicePanel {
 
   constructor(readonly lang: Lang) {
     this.#section = document.querySelector<HTMLElement>(`[data-langue="${lang}"]`)!;
-    // Dans l'application, la voix française n'a pas ce bouton : on dépose ses fichiers.
-    this.#section.querySelector('.installer')?.addEventListener('click', () => void this.#install());
+    this.#get('installer').onclick = () => this.#install();
     this.#get('essayer').onclick = () => this.#toggleSample();
     this.#get('supprimer').onclick = async () => {
       if (this.#playing) engine.send({ type: 'pause' });
@@ -89,10 +86,7 @@ class VoicePanel {
       });
       await this.refresh();
     } catch (error) {
-      if (error instanceof AccessError && this.lang === 'fr') {
-        this.fail('Hugging Face refuse le téléchargement. Vérifie que tu es connecté dans ce Chrome et que tu as cliqué sur « Agree and access repository », puis réessaie. Si cela bloque encore, télécharge les trois fichiers et installe-les ci-dessous.');
-        $<HTMLDetailsElement>('main').open = true;
-      } else this.fail(`L’installation s’est arrêtée. ${messageOf(error)}`);
+      this.fail(`L’installation s’est arrêtée. ${messageOf(error)}`);
     } finally {
       button.disabled = false;
       button.textContent = 'Installer la voix';
@@ -145,8 +139,6 @@ const french = new VoicePanel('fr');
 const panels = [french, new VoicePanel('en')];
 
 // ---------------------------------------------------------------- Installation manuelle du français
-
-$('page').onclick = () => platform.openLink(FRENCH_PAGE);
 
 receiveVoice($('depot'), () => void french.refresh(), (text) => french.fail(text));
 

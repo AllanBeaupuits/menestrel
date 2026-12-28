@@ -1,5 +1,4 @@
 import type { FromEngine, Load, Status } from '../shared/protocol';
-import { MissingVoiceError } from '../shared/models';
 import { Timeline } from '../shared/timeline';
 import { toWav, trimSilence } from './audio';
 import type { VoiceModel } from './voice';
@@ -186,7 +185,7 @@ export class Player {
   #fail(error: unknown): void {
     this.#wanted = false;
     this.#message = error instanceof Error ? error.message : String(error);
-    this.#set('error', { missingVoice: error instanceof MissingVoiceError });
+    this.#set('error');
     this.#message = undefined;
   }
 
