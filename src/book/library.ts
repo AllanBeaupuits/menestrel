@@ -1,5 +1,6 @@
 // La bibliothèque : une copie de chaque livre ouvert, gardée dans le navigateur.
 
+import { platform } from '#plateforme';
 import { forgetPosition } from '../reading/positions';
 import { Epub } from './epub';
 
@@ -16,14 +17,14 @@ export const positionId = (book: string) => `livre:${book}`;
 
 /** Les livres, du dernier ouvert au plus ancien. */
 export async function listBooks(): Promise<Book[]> {
-  const { books } = (await chrome.storage.local.get('books')) as { books?: Record<string, Book> };
-  return Object.values(books ?? {}).sort((a, b) => b.opened - a.opened);
+  const books = (await platform.read<Record<string, Book>>('books')) ?? {};
+  return Object.values(books).sort((a, b) => b.opened - a.opened);
 }
 
 async function change(update: (books: Record<string, Book>) => void): Promise<void> {
   const books = Object.fromEntries((await listBooks()).map((book) => [book.id, book]));
   update(books);
-  await chrome.storage.local.set({ books });
+  await platform.write('books', books);
 }
 
 /** Ajoute un livre, ou retrouve celui qui y est déjà. Refuse ce qui n'est pas lisible. */

@@ -1,0 +1,85 @@
+# Essaie Ménestrel sur chaque système et construit ses installateurs.
+# Se lance quand l'application change, ou à la main depuis l'onglet Actions. Rien n'est publié :
+# les installateurs se téléchargent en bas de la page de l'exécution, pendant deux semaines.
+name: Application
+
+on:
+  push:
+    paths:
+      - app/**
+      - public/**
+      - scripts/**
+      - src/**
+      - package-lock.json
+      - .github/workflows/application.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: application-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  application:
+    name: ${{ matrix.nom }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: Mac Apple, machine: macos-latest, cible: --mac --arm64 }
+          - { nom: Mac Intel, machine: macos-26-intel, cible: --mac --x64 }
+          - { nom: Windows, machine: windows-latest, cible: --win --x64 }
+          - { nom: Linux, machine: ubuntu-latest, cible: --linux --x64 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Le même résultat partout : une machine suffit.
+      - if: runner.os == 'Linux'
+        run: npm run check && npm test
+
+      - name: Construire
+        run: |
+          npm run build:app
+          npx electron-builder --config app/installateurs.mjs ${{ matrix.cible }} --publish never
+
+      - name: Installer
+        run: |
+          case $RUNNER_OS in
+            macOS)
+              hdiutil attach -quiet -nobrowse -mountpoint "$RUNNER_TEMP/image" installateurs/*.dmg
+              cp -R "$RUNNER_TEMP/image/Menestrel.app" "$RUNNER_TEMP"
+              codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/Menestrel.app"
+              programme="$RUNNER_TEMP/Menestrel.app/Contents/MacOS/Menestrel" ;;
+            Windows)
+              # Sans cette variable, bash prend /S pour un dossier.
+              MSYS_NO_PATHCONV=1 ./installateurs/Menestrel-*.exe /S
+              programme="$(ls "$LOCALAPPDATA"/Programs/*/Menestrel.exe)" ;;
+            Linux) programme=installateurs/linux-unpacked/menestrel ;;
+          esac
+          echo "MENESTREL=$programme" >> "$GITHUB_ENV"
+
+      - name: Essayer
+        run: if [ $RUNNER_OS = Linux ]; then xvfb-run -a npm run test:app; else npm run test:app; fi
+
+      - name: Garder l'installateur
+        if: runner.os != 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          path: |
+            installateurs/*.dmg
+            installateurs/*.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

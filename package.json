@@ -5,22 +5,36 @@
   "license": "MIT",
   "private": true,
   "type": "module",
+  "imports": {
+    "#plateforme": {
+      "application": "./src/plateforme/application.ts",
+      "default": "./src/plateforme/chrome.ts"
+    }
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
-    "check": "tsc --noEmit",
-    "test": "vitest run",
+    "check": "tsc --noEmit && tsc --noEmit -p app",
+    "test": "vitest run tests",
+    "build:app": "node scripts/build.mjs application",
+    "app": "npm run build:app && electron dist-app",
+    "test:app": "vitest run app --testTimeout=30000 --hookTimeout=30000",
     "zip": "npm run build && cd dist && zip -qr ../lecteur-pdf.zip ."
   },
   "dependencies": {
     "fflate": "0.8.4",
+    "franc-min": "6.2.0",
     "pdfjs-dist": "6.5.438",
     "phonon-tts": "0.10.2"
   },
   "devDependencies": {
     "@types/chrome": "0.3.10",
+    "@types/node": "22.20.8",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
     "jsdom": "31.3.0",
+    "playwright-core": "1.66.1",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
   }

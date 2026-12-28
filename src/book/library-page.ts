@@ -1,3 +1,4 @@
+import { platform } from '#plateforme';
 import { allPositions, type Position } from '../reading/positions';
 import { BookError } from './epub';
 import { addBook, coverOf, listBooks, positionId, removeBook, type Book } from './library';
@@ -47,6 +48,9 @@ function progress(position: Position | undefined): string {
 }
 
 async function take(files: File[]): Promise<void> {
+  // Un PDF s'ouvre tout de suite. Seule l'application en reçoit ici.
+  const pdf = platform.openFile && files.find((file) => /\.pdf$/i.test(file.name));
+  if (pdf) return platform.openFile!(pdf);
   if (!files.length) return;
   notify('');
   document.body.classList.add('occupe');
@@ -72,7 +76,7 @@ function notify(text: string): void {
   $('avis').textContent = text;
 }
 
-$('reglages').onclick = () => void chrome.runtime.openOptionsPage();
+$('reglages').onclick = () => platform.openSettings();
 $<HTMLInputElement>('fichiers').onchange = async (event) => {
   const input = event.target as HTMLInputElement;
   await take([...(input.files ?? [])]);

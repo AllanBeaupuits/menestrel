@@ -8,8 +8,11 @@
   <link rel="stylesheet" href="mise-en-page.css">
   <script type="module" src="lecteur.js"></script>
 </head>
-<body>
+<body class="pdf">
   <header>
+    <!-- application -->
+    <div class="groupe"><a href="livres.html" class="retour"><svg viewBox="0 0 20 20"><path d="M12 5.5 7.5 10l4.5 4.5"/></svg>Bibliothèque</a></div>
+    <!-- fin -->
     <h1 id="titre"></h1>
     <div class="groupe">
       <label class="page"><input id="page" inputmode="numeric" value="1" aria-label="Page affichée"> sur <span id="total">1</span></label>
@@ -21,9 +24,16 @@
     </div>
     <div class="groupe fin">
       <button class="icone" id="chercher" title="Rechercher (⌘ F)" aria-label="Rechercher"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="4.5"/><path d="m12.5 12.5 3.5 3.5"/></svg></button>
+      <!-- extension -->
       <button class="icone" id="telecharger" title="Télécharger" aria-label="Télécharger"><svg viewBox="0 0 20 20"><path d="M10 4v8m-3.5-3L10 12.5 13.5 9M4.5 16h11"/></svg></button>
+      <!-- fin -->
+      <!-- application -->
+      <button class="icone" id="telecharger" title="Enregistrer une copie" aria-label="Enregistrer une copie"><svg viewBox="0 0 20 20"><path d="M10 4v8m-3.5-3L10 12.5 13.5 9M4.5 16h11"/></svg></button>
+      <!-- fin -->
       <button class="icone" id="reglages" title="Réglages" aria-label="Réglages"><svg viewBox="0 0 20 20"><path d="M3.5 6.5h7m4 0h2m-13 7h2m4 0h7"/><circle cx="12.5" cy="6.5" r="2"/><circle cx="7.5" cy="13.5" r="2"/></svg></button>
+      <!-- extension -->
       <button id="natif" title="Rouvrir ce PDF dans le lecteur de Chrome, par exemple pour l’imprimer">Lecteur de Chrome</button>
+      <!-- fin -->
     </div>
   </header>
 

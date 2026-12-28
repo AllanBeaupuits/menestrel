@@ -1,3 +1,4 @@
+import { platform } from '#plateforme';
 import type { PhononTTS } from 'phonon-tts';
 import { install, isInstalled, listVoices, open, voiceBytes } from '../shared/models';
 import type { Lang } from '../shared/protocol';
@@ -29,7 +30,7 @@ export class VoiceModel {
 
   async #load(lang: Lang, onProgress: (message: string) => void): Promise<PhononTTS> {
     onProgress('Chargement de la voix…');
-    const { PhononTTS } = (await import(chrome.runtime.getURL('vendor/phonon/index.js'))) as typeof import('phonon-tts');
+    const { PhononTTS } = (await import(platform.asset('vendor/phonon/index.js'))) as typeof import('phonon-tts');
     // La voix anglaise est libre : elle s'installe d'elle-même au premier texte en anglais.
     if (lang === 'en' && !(await isInstalled('en'))) {
       await install('en', (loaded, total) =>

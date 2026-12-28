@@ -1,46 +1,48 @@
-import { PORT, type Command, type FromEngine, type ToEngine } from '../shared/protocol';
+import { platform } from '#plateforme';
+import type { PageLink } from '../plateforme/types';
+import type { FromEngine, ToEngine } from '../shared/protocol';
 import { Player } from './player';
 import { VoiceModel } from './voice';
 
 const model = new VoiceModel();
 let player: Player | null = null;
-/** L'onglet que le lecteur sert en ce moment. */
-let owner: chrome.runtime.Port | null = null;
-const ports = new Set<chrome.runtime.Port>();
+/** La page que le lecteur sert en ce moment. */
+let owner: PageLink | null = null;
+const pages = new Set<PageLink>();
 let idle: ReturnType<typeof setTimeout> | undefined;
 
-chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== PORT) return;
-  ports.add(port);
-  port.onMessage.addListener((message: ToEngine) => handle(port, message));
-  port.onDisconnect.addListener(() => {
-    ports.delete(port);
-    if (owner === port) {
+platform.onPage((page) => {
+  pages.add(page);
+  page.onMessage((message) => handle(page, message));
+  page.onClose(() => {
+    pages.delete(page);
+    if (owner === page) {
       owner = null;
       player?.dispose(false);
       player = null;
+      media.playbackState = 'none';
     }
     rest();
   });
   rest();
 });
 
-function handle(port: chrome.runtime.Port, message: ToEngine): void {
+function handle(page: PageLink, message: ToEngine): void {
   if (message.type === 'load') {
-    // Un seul document parle à la fois : le précédent s'arrête, et son onglet en est prévenu,
-    // sauf si c'est lui qui recommence.
-    player?.dispose(port !== owner);
-    owner = port;
+    // Un seul document parle à la fois : le précédent s'arrête, et sa page en est prévenue,
+    // sauf si c'est elle qui recommence.
+    player?.dispose(page !== owner);
+    owner = page;
     const { doc, title, lang, voice, rate, sentences, index } = message;
     player = new Player(doc, title, lang, voice, rate, sentences, index, model, (state) => {
-      send(port, state);
+      send(page, state);
       showMedia(state);
       rest();
     });
     player.play();
     return;
   }
-  if (port !== owner || !player) return;
+  if (page !== owner || !player) return;
   switch (message.type) {
     case 'play': return player.play();
     case 'pause': return player.pause();
@@ -50,20 +52,15 @@ function handle(port: chrome.runtime.Port, message: ToEngine): void {
   }
 }
 
-function send(port: chrome.runtime.Port, state: FromEngine): void {
-  if (ports.has(port)) port.postMessage(state);
+function send(page: PageLink, state: FromEngine): void {
+  if (pages.has(page)) page.send(state);
 }
 
-chrome.runtime.onMessage.addListener((command: Command, _sender, reply) => {
-  if (command.type !== 'toggle' || command.to !== 'engine') return;
-  if (player) toggle();
-  reply(Boolean(player));
-});
-
-function toggle(): void {
+platform.onToggle('engine', () => {
   if (player?.playing) player.pause();
   else player?.play();
-}
+  return Boolean(player);
+});
 
 // Touches multimédia et panneau « À l'écoute » du Mac.
 const media = navigator.mediaSession;
@@ -73,7 +70,7 @@ media.setActionHandler('previoustrack', () => player?.seek(player.index - 1));
 media.setActionHandler('nexttrack', () => player?.seek(player.index + 1));
 
 function showMedia({ status }: FromEngine): void {
-  if (player && media.metadata?.title !== player.title) media.metadata = new MediaMetadata({ title: player.title, artist: 'Lecteur PDF' });
+  if (player && media.metadata?.title !== player.title) media.metadata = new MediaMetadata({ title: player.title, artist: platform.name });
   media.playbackState = status === 'playing' ? 'playing' : status === 'paused' ? 'paused' : 'none';
 }
 
@@ -82,8 +79,8 @@ function rest(): void {
   clearTimeout(idle);
   if (player?.playing) return;
   idle = setTimeout(() => {
-    if (ports.size === 0) window.close();
+    if (pages.size === 0) window.close();
     else model.dispose();
-  }, ports.size === 0 ? 60_000 : 600_000);
+  }, pages.size === 0 ? 60_000 : 600_000);
 }
 rest();

@@ -1,3 +1,4 @@
+import { platform } from '#plateforme';
 import { EngineClient } from '../shared/engine-client';
 import { showLocalKeys } from '../shared/keys';
 import {
@@ -5,18 +6,17 @@ import {
 } from '../shared/models';
 import type { FromEngine, Lang } from '../shared/protocol';
 import { loadSettings, saveSettings } from '../shared/settings';
-import { mimeHandler } from '../viewer/mime';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SAMPLES: Record<Lang, string[]> = {
   fr: [
     'Bonjour ! Voici la voix qui lira tes documents.',
-    'Ouvre un PDF dans Chrome, puis appuie sur Écouter.',
+    'Ouvre un PDF ou un livre, puis appuie sur Écouter.',
     'La phrase en cours est surlignée, et la page défile toute seule.',
   ],
   en: [
     'Hello! This is the voice that will read your documents in English.',
-    'Open a PDF in Chrome, then press the play button.',
+    'Open a PDF or a book, then press the play button.',
     'The current sentence is highlighted, and the page scrolls on its own.',
   ],
 };
@@ -32,7 +32,8 @@ class VoicePanel {
 
   constructor(readonly lang: Lang) {
     this.#section = document.querySelector<HTMLElement>(`[data-langue="${lang}"]`)!;
-    this.#get('installer').onclick = () => void this.#install();
+    // Dans l'application, la voix française n'a pas ce bouton : on dépose ses fichiers.
+    this.#section.querySelector('.installer')?.addEventListener('click', () => void this.#install());
     this.#get('essayer').onclick = () => this.#toggleSample();
     this.#get('supprimer').onclick = async () => {
       if (this.#playing) engine.send({ type: 'pause' });
@@ -142,7 +143,7 @@ const panels = [french, new VoicePanel('en')];
 
 // ---------------------------------------------------------------- Installation manuelle du français
 
-$('page').onclick = () => void chrome.tabs.create({ url: FRENCH_PAGE });
+$('page').onclick = () => platform.openLink(FRENCH_PAGE);
 
 async function take(files: Iterable<File>): Promise<void> {
   french.fail('');
@@ -177,10 +178,11 @@ const parens = $<HTMLInputElement>('parentheses');
 parens.checked = settings.skipParens;
 parens.onchange = async () => (settings = await saveSettings({ skipParens: parens.checked }));
 
-const byDefault = $<HTMLInputElement>('defaut');
-if (mimeHandler) {
-  byDefault.checked = (await mimeHandler.getMimeHandlerOptions('application/pdf')).enabled !== false;
-  byDefault.onchange = () => void mimeHandler!.setMimeHandlerOptions('application/pdf', { enabled: byDefault.checked });
-} else byDefault.disabled = true;
+const byDefault = document.querySelector<HTMLInputElement>('#defaut');
+const { chromeViewer } = platform;
+if (byDefault && chromeViewer) {
+  byDefault.checked = await chromeViewer.isReplaced();
+  byDefault.onchange = () => chromeViewer.replace(byDefault.checked);
+} else if (byDefault) byDefault.disabled = true;
 
 await Promise.all(panels.map((p) => p.refresh()));

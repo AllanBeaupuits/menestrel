@@ -1,0 +1,23 @@
+/* Ce qui change dans l'application : la barre du haut sert aussi de barre de titre. Le système
+   dit quelle place prennent ses boutons, à gauche sur Mac et à droite sur Windows. */
+:root {
+  --gauche: env(titlebar-area-x, 0px);
+  --droite: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+}
+body > header { height: 54px; padding: 0 calc(var(--droite) + 12px) 0 calc(var(--gauche) + 12px); app-region: drag; }
+body > header :is(a, button, label) { app-region: no-drag; }
+body > header .icone { width: 34px; height: 34px; padding: 7px; }
+
+.retour { display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 11px 0 5px; border-radius: 6px; color: inherit; text-decoration: none; white-space: nowrap; }
+.retour:hover { background: var(--survol); }
+
+/* Le PDF : le retour, le titre au milieu, puis les commandes. */
+.pdf > header { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+.pdf h1 { text-align: center; }
+
+/* La bibliothèque : le titre rejoint la barre. */
+.bibliotheque > header { position: sticky; top: 0; z-index: 2; max-width: none; margin: 0 0 32px; border-bottom: 1px solid var(--trait); background: var(--barre); }
+.bibliotheque h1 { margin: 0; padding: 0 0 0 6px; background: none; color: inherit; font-size: 14px; letter-spacing: 0; }
+
+/* La fenêtre est large : le nom de la voix tient en entier. */
+footer select { max-width: 180px; }

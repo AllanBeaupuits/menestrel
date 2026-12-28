@@ -1,5 +1,5 @@
 // Messages échangés entre une page de lecture (ou les réglages) et le moteur vocal, qui vit
-// dans un document invisible commun à tous les onglets : un seul modèle en mémoire.
+// dans une page invisible commune à toutes les autres : un seul modèle en mémoire.
 
 export type Lang = 'fr' | 'en';
 
@@ -30,6 +30,5 @@ export interface FromEngine {
   speed?: number;
 }
 
-export const PORT = 'lecture';
-/** Diffusé par le raccourci clavier. */
+/** Diffusé par le raccourci clavier de l'extension. */
 export type Command = { type: 'toggle'; to: 'engine' | 'viewer' };

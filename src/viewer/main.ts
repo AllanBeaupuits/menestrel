@@ -1,9 +1,9 @@
+import { platform } from '#plateforme';
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { $, ReadingControls } from '../reading/controls';
 import { extractPages } from '../text/extract';
 import { buildDocument } from '../text/layout';
 import { Marker } from './marker';
-import { mimeHandler, openPdf } from './mime';
 import { PdfView } from './pdf';
 
 const container = $<HTMLDivElement>('conteneur');
@@ -13,7 +13,7 @@ const controls = await ReadingControls.create(container, '.textLayer span');
 // ---------------------------------------------------------------- Ouverture
 
 try {
-  const { name, data } = await openPdf();
+  const { name, data } = await platform.openedFile();
   document.title = name;
   $('titre').textContent = name;
   $('titre').title = name;
@@ -23,8 +23,12 @@ try {
   void prepareText(name);
 } catch (error) {
   console.error(error);
-  if (mimeHandler) void mimeHandler.abortAndFallbackToNativeHandler();
-  else controls.notify(error instanceof Error ? error.message : String(error));
+  if (platform.chromeViewer) platform.chromeViewer.open();
+  else {
+    const broken = error instanceof Error && error.name === 'InvalidPDFException';
+    const message = broken ? 'Ce fichier est abîmé, ou ce n’est pas un PDF.' : error instanceof Error ? error.message : String(error);
+    controls.notify(message, 'Ma bibliothèque', () => location.assign('livres.html'));
+  }
 }
 
 async function prepareText(title: string): Promise<void> {
@@ -83,10 +87,10 @@ $('plus').onclick = zoomIn;
 $('moins').onclick = zoomOut;
 $('zoom').onclick = fitWidth;
 
-$('natif').onclick = openNative;
+document.querySelector('#natif')?.addEventListener('click', openNative);
 function openNative(): void {
   controls.pause();
-  void mimeHandler?.abortAndFallbackToNativeHandler();
+  platform.chromeViewer?.open();
 }
 
 $('telecharger').onclick = download;
@@ -125,7 +129,7 @@ view.bus.on('updatefindcontrolstate', showMatches);
 
 addEventListener('keydown', (event) => {
   if (event.metaKey || event.ctrlKey) {
-    const action = { f: openFind, '=': zoomIn, '+': zoomIn, '-': zoomOut, '0': fitWidth, s: download, p: offerPrint }[event.key];
+    const action = { f: openFind, '=': zoomIn, '+': zoomIn, '-': zoomOut, '0': fitWidth, s: download, ...(platform.chromeViewer && { p: offerPrint }) }[event.key];
     if (!action) return;
     event.preventDefault();
     void action();

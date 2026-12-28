@@ -3,7 +3,7 @@ import { toWav, trimSilence } from '../src/engine/audio';
 import { parseVoices, voiceLabel } from '../src/shared/models';
 
 vi.stubGlobal('chrome', {});
-const { nameOf } = await import('../src/viewer/mime');
+const { nameOf } = await import('../src/plateforme/mime');
 
 describe('nom du document', () => {
   const name = (originalUrl: string, disposition?: string) =>

@@ -49,7 +49,7 @@ affiche, extrait le texte           →  phonon-tts calcule la voix,
 surligne la phrase en cours         ←  l'enchaîne et dit où il en est
 ```
 
-- `src/viewer/mime.ts` reçoit les PDF grâce à [`chrome.mimeHandler`](https://developer.chrome.com/docs/extensions/reference/api/mimeHandler).
+- `src/plateforme` contient tout ce qui dépend de Chrome, ou d'Electron pour l'application Ménestrel. `mime.ts` y reçoit les PDF grâce à [`chrome.mimeHandler`](https://developer.chrome.com/docs/extensions/reference/api/mimeHandler).
 - `src/book/epub.ts` ouvre l'archive d'un EPUB et lit son ordre de lecture et son sommaire. `render.ts` en recopie les pages sans scripts ni mise en page de l'éditeur, `library.ts` garde les livres.
 - `src/reading/controls.ts` tient les commandes d'écoute, les mêmes pour les PDF et les livres.
 - `src/text/layout.ts` reconstruit un texte continu à partir des morceaux positionnés du PDF, et garde le lien entre chaque caractère et sa place sur la page. C'est là que se règlent les colonnes, notes et en-têtes.
@@ -74,6 +74,17 @@ npm run zip      # archive de l'extension
 
 Pour publier une version, change `version` dans `public/manifest.json` et pousse sur `main` : GitHub lance les tests, construit l'extension et ajoute `lecteur-pdf.zip` aux [Releases](https://github.com/AllanBeaupuits/lecteur-pdf/releases). Le même travail se lance à la main depuis l'onglet Actions, « Publier », « Run workflow ».
 
+### Ménestrel, l'application Mac et Windows
+
+En préparation : le [plan](docs/application.md) dit où elle en est. Elle partage le code de l'extension, et son propre code est dans `app`.
+
+```bash
+npm run app       # construit l'application et la lance
+npm run test:app  # l'essaie comme une personne, après npm run build:app
+```
+
+À chaque modification, l'action « Application » la teste sur Mac, Windows et Linux, et garde ses installateurs deux semaines en bas de sa page.
+
 ## Limites connues
 
 - Les PDF scannés n'ont pas de texte : il faudrait ajouter une reconnaissance de caractères.
@@ -87,4 +98,4 @@ Le code de ce dépôt est sous [licence MIT](LICENSE) : tu peux le réutiliser e
 
 - [Phonon 40M français](https://huggingface.co/gradium/phonon-40m-fr), de Gradium : CC BY-NC 4.0, **usage non commercial**. Ses fichiers ne sont pas dans ce dépôt et ne doivent pas y être ajoutés.
 - [Phonon 31M anglais](https://huggingface.co/gradium/phonon-31m-en) : Apache 2.0.
-- [phonon-tts](https://www.npmjs.com/package/phonon-tts) : MIT ou Apache 2.0. [pdf.js](https://github.com/mozilla/pdf.js) : Apache 2.0. [fflate](https://github.com/101arrowz/fflate) : MIT.
+- [phonon-tts](https://www.npmjs.com/package/phonon-tts) : MIT ou Apache 2.0. [pdf.js](https://github.com/mozilla/pdf.js) : Apache 2.0. [fflate](https://github.com/101arrowz/fflate) : MIT. [franc](https://github.com/wooorm/franc) : MIT.

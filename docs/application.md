@@ -25,23 +25,28 @@ Restent à vérifier dès l'étape 2 : la voix avec ses vrais fichiers, sa vites
 
 ## Organisation du code
 
-Aujourd'hui, une quarantaine de lignes réparties dans 13 fichiers appellent Chrome directement. Elles passent derrière une petite couche commune, avec une version par cible.
+Rien n'appelle Chrome ni Electron directement : tout passe par une petite couche commune, avec une version par cible.
 
 ```
 src/
   plateforme/
-    types.ts       ce que le reste du code a le droit de demander
-    chrome.ts      la version de l'extension
-    application.ts la version de l'application
+    types.ts          ce que le reste du code a le droit de demander
+    chrome.ts         la version de l'extension
+    application.ts    la version de l'application
+    pont.ts           les actions que les pages peuvent demander à l'ordinateur
   viewer, book, reading, text, engine, shared    code commun
 app/
-  principal.ts     fenêtres, menus, fichiers, moteur vocal caché
-  pont.ts          le seul passage entre les pages et l'ordinateur
+  principal.ts        fenêtres, fichiers, moteur vocal caché
+  pages.ts            les pages, servies avec leurs règles de sécurité
+  menus.ts            menus et raccourcis
+  pont.ts             le seul passage entre les pages et l'ordinateur
+  installateurs.mjs   ce que construit electron-builder
+  essais/             les tests qui lancent la vraie application
 ```
 
 | Besoin | Extension | Application |
 | --- | --- | --- |
-| Réglages, positions, liste des documents | `chrome.storage.local` | Un fichier JSON dans le dossier de l'application |
+| Réglages, positions, liste des documents | `chrome.storage.local` | `localStorage`, dans le dossier de l'application |
 | Livres, PDF et fichiers des voix | Cache du navigateur | Le même cache, sans changement |
 | Moteur vocal | Document invisible (`offscreen`) | Page cachée |
 | Fil entre la page et le moteur | `chrome.runtime.connect` | Canal de messages d'Electron |
@@ -49,7 +54,7 @@ app/
 | Pause depuis une autre application | `⌥ P`, dans Chrome | Touche lecture du clavier |
 | Ouvrir les réglages ou un lien | Onglet Chrome | Page de l'application, ou navigateur pour un lien |
 
-`scripts/build.mjs` construit les deux cibles : `dist` pour l'extension, `dist-app` pour l'application.
+`scripts/build.mjs` construit les deux cibles : `dist` pour l'extension, `dist-app` pour l'application. Dans une page, `<!-- extension -->` et `<!-- application -->` entourent ce qui ne concerne que l'une des deux.
 
 ### Sécurité
 
@@ -58,13 +63,13 @@ Un EPUB ou un PDF vient souvent d'Internet : les pages qui les affichent n'ont a
 - Pages isolées et en bac à sable, sans accès à Node.
 - `pont.ts` n'expose que les quelques actions du tableau. Il transmet le contenu d'un fichier choisi, jamais un accès au disque.
 - Mêmes règles de contenu que l'extension : aucun script extérieur, et les scripts des EPUB sont déjà retirés par `render.ts`.
-- Un lien s'ouvre dans le navigateur, et seulement en `https`.
+- Un lien s'ouvre dans le navigateur, et seulement une adresse web ou un courriel.
 
 ## Étapes
 
 Chaque étape se termine par quelque chose qui marche. L'extension doit rester publiable à tout moment.
 
-### 1. Une base commune
+### 1. Une base commune (fait)
 
 - Créer `src/plateforme` et y faire passer tous les appels à Chrome.
 - Donner un type unique au fil entre page et moteur, à la place de `chrome.runtime.Port`.
@@ -72,15 +77,30 @@ Chaque étape se termine par quelque chose qui marche. L'extension doit rester p
 
 **Terminé quand** l'extension fonctionne exactement comme avant : les 114 tests passent, un PDF et un EPUB s'ouvrent dans Chrome.
 
-### 2. Le prototype
+### 2. Le prototype (à essayer sur de vrais ordinateurs)
 
 - La fenêtre, sa barre de titre sur Mac et sur Windows, le moteur vocal caché.
 - Ouvrir un PDF ou un EPUB par le menu ou en le déposant, puis l'écouter avec le surlignage.
 - Installer la voix française avec ses trois fichiers, la voix anglaise toute seule.
 - Retirer de la page PDF ce qui n'a de sens que dans Chrome (« Lecteur de Chrome », impression).
-- Construire les installateurs sur GitHub, à chaque demande.
+- Construire les installateurs sur GitHub, à chaque modification.
 
 **Terminé quand** un document s'écoute du début à la fin sur un vrai Mac et sur un vrai Windows. C'est le point de décision : on essaie, puis on choisit de continuer ou non.
+
+Ce que disent les machines de GitHub, le 28 décembre 2026, avec la voix anglaise :
+
+| Système | Secondes de voix produites par seconde |
+| --- | --- |
+| Mac Apple | 2,5 à 4,2 |
+| Linux | 3,9 |
+| Windows | 3,4 |
+| Mac Intel | 1,1 à 2,1 |
+
+En dessous de 1, la voix ne suit plus. Ces machines sont partagées, d'où les écarts : un vrai ordinateur fait souvent mieux.
+
+Restent à vérifier à la main : le son, la voix française, l'installation et l'avertissement de sécurité.
+
+À savoir pour la suite : sur Mac, un accent dans le nom du programme empêche Electron de démarrer. Le programme s'appelle donc `Menestrel`, et `app/noms-mac` donne au système le nom à afficher.
 
 ### 3. La bibliothèque
 
@@ -88,7 +108,7 @@ Chaque étape se termine par quelque chose qui marche. L'extension doit rester p
 - Dessiner la première page d'un PDF comme couverture.
 - « Reprendre » : enregistrer avec la position la phrase lue, le chapitre et le temps restant.
 - Filtres Tout, Livres et PDF, recherche par titre et auteur.
-- Garder le document ouvert en revenant à la bibliothèque, avec la barre d'écoute en bas.
+- Garder le document ouvert en revenant à la bibliothèque, avec la barre d'écoute en bas. Les réglages rejoignent alors la fenêtre principale : dans le prototype, ils ont la leur.
 
 **Terminé quand** l'application, fermée puis rouverte, propose la bonne phrase et reprend la lecture à cet endroit.
 
@@ -129,7 +149,7 @@ Chaque étape se termine par quelque chose qui marche. L'extension doit rester p
 
 | Risque | Réponse |
 | --- | --- |
-| Mac déclare l'application « endommagée » au lieu de proposer de l'ouvrir | Lui donner une signature locale, gratuite, qu'electron-builder sait poser. À vérifier à l'étape 2. |
+| Mac déclare l'application « endommagée » au lieu de proposer de l'ouvrir | Lui donner une signature locale, gratuite, qu'electron-builder sait poser. GitHub la vérifie à chaque construction ; reste à voir ce que dit un Mac après un téléchargement. |
 | L'installation de la voix décourage | Un écran de premier lancement qui guide pas à pas et dit quel fichier manque. Ensuite, la connexion à Hugging Face. |
-| La voix est trop lente sur un petit ordinateur | Mesurer à l'étape 2, l'annoncer dans les réglages comme le fait l'extension, essayer le calcul sur la carte graphique. |
+| La voix est trop lente sur un petit ordinateur | C'est parfois limite sur le Mac Intel de GitHub. L'annoncer dans les réglages comme le fait l'extension, essayer le calcul sur la carte graphique. |
 | Une faille d'Electron | Mettre Electron à jour à chaque version publiée. |

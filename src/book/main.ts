@@ -1,6 +1,7 @@
+import { platform } from '#plateforme';
 import { $, ReadingControls } from '../reading/controls';
 import { BookError } from './epub';
-import { openBook, positionId } from './library';
+import { addBook, openBook, positionId } from './library';
 import { BookView } from './render';
 import { BookSurface } from './surface';
 
@@ -12,10 +13,18 @@ let surface: BookSurface | null = null;
 
 await loadSize();
 try {
-  await open(new URLSearchParams(location.search).get('id') ?? '');
+  await open(new URLSearchParams(location.search).get('id') ?? (await addOpened()));
 } catch (error) {
   if (!(error instanceof BookError)) console.error(error);
-  controls.notify(error instanceof BookError ? error.message : 'Ce livre n’a pas pu être ouvert.', 'Mes livres', () => location.assign('livres.html'));
+  controls.notify(error instanceof BookError ? error.message : 'Ce livre n’a pas pu être ouvert.', 'Ma bibliothèque', () => location.assign('livres.html'));
+}
+
+/** Dans l'application, un livre choisi sur l'ordinateur rejoint d'abord la bibliothèque. */
+async function addOpened(): Promise<string> {
+  const { data } = await platform.openedFile();
+  const { id } = await addBook(new Blob([data]));
+  history.replaceState(null, '', `?id=${id}`);
+  return id;
 }
 
 async function open(id: string): Promise<void> {
@@ -101,14 +110,14 @@ function fillContents(surface: BookSurface): void {
 // ---------------------------------------------------------------- Taille du texte
 
 async function loadSize(): Promise<void> {
-  const { bookSize } = (await chrome.storage.local.get('bookSize')) as { bookSize?: number };
+  const bookSize = await platform.read<number>('bookSize');
   let size = SIZES.includes(bookSize ?? 0) ? bookSize! : 19;
   const apply = () => $('livre').style.setProperty('--taille', `${size}px`);
   const change = (step: number) => {
     size = SIZES[Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(size) + step))]!;
     if (surface) surface.keepPlace(apply);
     else apply();
-    void chrome.storage.local.set({ bookSize: size });
+    void platform.write('bookSize', size);
   };
   apply();
   $('moins').onclick = () => change(-1);

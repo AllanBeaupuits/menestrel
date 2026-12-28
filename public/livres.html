@@ -3,23 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
+  <!-- extension -->
   <title>Mes livres</title>
+  <!-- fin -->
+  <!-- application -->
+  <title>Ménestrel</title>
+  <!-- fin -->
   <link rel="icon" href="icons/32.png">
   <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="livres.css">
   <script type="module" src="livres.js"></script>
 </head>
-<body>
+<body class="bibliotheque">
   <header>
+    <!-- extension -->
     <h1>Mes livres</h1>
     <button id="reglages">Réglages</button>
+    <!-- fin -->
+    <!-- application -->
+    <h1>Ma bibliothèque</h1>
+    <button id="reglages">Réglages</button>
+    <!-- fin -->
   </header>
   <p id="avis" role="alert" hidden></p>
   <main id="livres">
     <label id="ajout">
+      <!-- extension -->
       <input id="fichiers" type="file" accept=".epub,application/epub+zip" multiple>
       <b>Ajouter un livre</b>
       <span>Choisis un EPUB, ou glisse-le n’importe où sur cette page.</span>
+      <!-- fin -->
+      <!-- application -->
+      <input id="fichiers" type="file" accept=".pdf,.epub" multiple>
+      <b>Ouvrir un document</b>
+      <span>Choisis un PDF ou un livre EPUB, ou glisse-le n’importe où sur cette page.</span>
+      <!-- fin -->
     </label>
   </main>
   <template id="modele">

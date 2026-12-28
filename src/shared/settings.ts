@@ -1,3 +1,4 @@
+import { platform } from '#plateforme';
 import type { Lang } from './protocol';
 
 export interface Settings {
@@ -15,13 +16,13 @@ export interface Settings {
 export const DEFAULTS: Settings = { rate: 1, voices: { fr: 'Augustin', en: 'Harper' }, clean: true, skipParens: false };
 
 export async function loadSettings(): Promise<Settings> {
-  const { settings } = (await chrome.storage.local.get('settings')) as { settings?: Partial<Settings> };
+  const settings = await platform.read<Partial<Settings>>('settings');
   const voices = { fr: settings?.voices?.fr || DEFAULTS.voices.fr, en: settings?.voices?.en || DEFAULTS.voices.en };
   return { ...DEFAULTS, ...settings, voices };
 }
 
 export async function saveSettings(change: Partial<Settings>): Promise<Settings> {
   const settings = { ...(await loadSettings()), ...change };
-  await chrome.storage.local.set({ settings });
+  await platform.write('settings', settings);
   return settings;
 }

@@ -1,10 +1,11 @@
 // Les commandes de lecture à voix haute, les mêmes pour un PDF et pour un livre : la barre du
 // bas, les raccourcis, le clic sur une phrase, et le dialogue avec le moteur vocal.
 
+import { platform } from '#plateforme';
 import { EngineClient } from '../shared/engine-client';
 import { showLocalKeys } from '../shared/keys';
 import { isInstalled, listVoices, voiceLabel } from '../shared/models';
-import type { Command, FromEngine, Lang } from '../shared/protocol';
+import type { FromEngine, Lang } from '../shared/protocol';
 import { loadSettings, saveSettings, type Settings } from '../shared/settings';
 import { joinAccents } from '../text/accents';
 import { sentenceAt, splitSentences, type ReadableText, type Sentence } from '../text/sentences';
@@ -119,9 +120,8 @@ export class ReadingControls {
     const { text } = this.#text;
     const middle = Math.floor(text.length / 2);
     const sample = joinAccents(text.slice(Math.max(0, middle - 1500), middle + 1500));
-    const { languages, isReliable } = await chrome.i18n.detectLanguage(sample);
-    const main = languages[0];
-    const found = isReliable && main && main.percentage > 70 ? main.language.slice(0, 2) : declared || main?.language.slice(0, 2);
+    const heard = await platform.detectLanguage(sample);
+    const found = heard?.sure ? heard.language : declared || heard?.language;
     if (found === 'en' || found === 'fr' || !found || found === 'un') return found === 'en' ? 'en' : 'fr';
     const name = new Intl.DisplayNames('fr', { type: 'language' }).of(found);
     this.notify(`${this.#readable!.name} semble être en ${name}. La voix ne parle que français et anglais : elle le prononcera mal.`);
@@ -205,7 +205,7 @@ export class ReadingControls {
     if (this.#state === 'error') {
       this.#active = false;
       this.#state = 'paused';
-      if (next.missingVoice) this.notify(next.message!, 'Installer la voix', () => void chrome.runtime.openOptionsPage());
+      if (next.missingVoice) this.notify(next.message!, 'Installer la voix', () => platform.openSettings());
       else this.notify(next.message ?? 'La lecture s’est arrêtée.');
     } else {
       this.notify(next.message ?? '');
@@ -327,9 +327,8 @@ export class ReadingControls {
       this.#reload(() => this.#split());
       void this.#fillVoices();
     };
-    $('reglages').onclick = () => void chrome.runtime.openOptionsPage();
-    chrome.storage.onChanged.addListener(async (changes) => {
-      if (!changes.settings) return;
+    $('reglages').onclick = () => platform.openSettings();
+    platform.onWrite('settings', async () => {
       const before = this.#settings;
       this.#settings = await loadSettings();
       if (before.clean === this.#settings.clean && before.skipParens === this.#settings.skipParens) return;
@@ -348,6 +347,15 @@ export class ReadingControls {
       const offset = this.#readable.surface.offsetAt(event.clientX, event.clientY);
       if (offset !== null) this.#start(sentenceAt(this.#sentences, offset));
     });
+    // Dans l'application, un fichier déposé sur la page s'ouvre à la place du document.
+    if (platform.openFile) {
+      addEventListener('dragover', (event) => event.preventDefault());
+      addEventListener('drop', (event) => {
+        event.preventDefault();
+        const file = event.dataTransfer?.files[0];
+        if (file) platform.openFile!(file);
+      });
+    }
     for (const type of ['wheel', 'touchmove'] as const) {
       this.container.addEventListener(type, () => this.stopFollowing(), { passive: true });
     }
@@ -373,8 +381,8 @@ export class ReadingControls {
       event.preventDefault();
       action();
     });
-    chrome.runtime.onMessage.addListener((command: Command) => {
-      if (command.type === 'toggle' && command.to === 'viewer' && document.visibilityState === 'visible') this.toggle();
+    platform.onToggle('viewer', () => {
+      if (document.visibilityState === 'visible') this.toggle();
     });
   }
 

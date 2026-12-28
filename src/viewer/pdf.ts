@@ -1,7 +1,8 @@
+import { platform } from '#plateforme';
 import * as pdfjs from 'pdfjs-dist';
 import { EventBus, LinkTarget, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
 
-const vendor = (path: string) => chrome.runtime.getURL(`vendor/pdfjs/${path}`);
+const vendor = (path: string) => platform.asset(`vendor/pdfjs/${path}`);
 pdfjs.GlobalWorkerOptions.workerSrc = vendor('pdf.worker.min.mjs');
 
 export type AskPassword = (wrong: boolean) => Promise<string>;
@@ -28,7 +29,7 @@ export class PdfView {
     this.#pinchToZoom();
   }
 
-  async open(data: ArrayBuffer, askPassword: AskPassword): Promise<void> {
+  async open(data: ArrayBuffer | Uint8Array, askPassword: AskPassword): Promise<void> {
     const task = pdfjs.getDocument({
       data,
       cMapUrl: vendor('cmaps/'),
