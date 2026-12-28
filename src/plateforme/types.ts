@@ -27,6 +27,8 @@ export interface Desktop {
   addRecent(file: File): void;
   /** Ouvre la page de Windows où choisir l'application de chaque type de fichier. */
   chooseDefault(): void;
+  /** Sa version, et le nom du fichier qui installe la suivante sur cet ordinateur. */
+  about(): Promise<{ version: string; installer: string }>;
 }
 
 export interface Platform {

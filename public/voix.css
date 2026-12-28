@@ -1,0 +1,15 @@
+/* Où déposer les trois fichiers de la voix française. */
+#depot { margin-top: 12px; padding: 14px 18px 18px; border: 1.5px dashed var(--discret); border-radius: 10px; }
+.survol #depot { background: var(--survol); }
+#depot ul { margin: 0 0 12px; padding: 0; list-style: none; font-size: 14px; }
+#depot li { display: flex; align-items: center; gap: 9px; min-height: 34px; margin: 0; }
+#depot b { font-weight: 600; }
+#depot small { color: var(--discret); font-size: inherit; }
+#depot i { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border: 1.5px solid light-dark(#8b95a9, #6f7a91); border-radius: 50%; }
+#depot svg { width: 16px; height: 16px; fill: none; stroke: #1d2a44; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+#depot :is(a, span) { margin-left: auto; }
+#depot span, #depot .recu a { display: none; }
+#depot .recu span { display: inline; color: var(--discret); }
+#depot .recu i { border-color: var(--surligneur); background: var(--surligneur); }
+#depot .recu svg { opacity: 1; }
+#depot button { height: 40px; padding: 0 15px; font-weight: 600; }

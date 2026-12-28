@@ -14,7 +14,10 @@ const pdfjs = 'node_modules/pdfjs-dist';
 await rm(out, { recursive: true, force: true });
 await mkdir(`${pages}/vendor/pdfjs`, { recursive: true });
 await cp('public', pages, { recursive: true, filter: (path) => !app || !path.endsWith('manifest.json') });
-if (app) for (const file of ['application.css', 'mini.html']) await cp(`app/${file}`, `${pages}/${file}`);
+if (app) {
+  for (const file of ['application.css', 'bienvenue.html', 'mini.html']) await cp(`app/${file}`, `${pages}/${file}`);
+  await cp('docs/logo/logo.svg', `${pages}/icons/ara.svg`);
+}
 for (const file of (await readdir(pages)).filter((f) => f.endsWith('.html'))) {
   let html = await readFile(`${pages}/${file}`, 'utf8');
   // Ce qui ne concerne qu'une des deux cibles : <!-- extension --> … <!-- fin -->
@@ -47,7 +50,7 @@ const builds = [
       reglages: 'src/options/main.ts',
       livres: 'src/library/page.ts',
       livre: 'src/book/main.ts',
-      ...(app && { mini: 'src/mini/main.ts' }),
+      ...(app && { bienvenue: 'src/welcome/main.ts', mini: 'src/mini/main.ts' }),
     },
     outdir: pages,
     format: 'esm',
@@ -71,7 +74,9 @@ if (app) {
     format: 'cjs',
     external: ['electron'],
   });
-  const { version, license } = JSON.parse(await readFile('package.json', 'utf8'));
+  const { license } = JSON.parse(await readFile('package.json', 'utf8'));
+  // L'extension et l'application sortent ensemble, avec le même numéro.
+  const { version } = JSON.parse(await readFile('public/manifest.json', 'utf8'));
   const about = {
     name: 'menestrel',
     version,

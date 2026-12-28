@@ -30,5 +30,6 @@ const bridge: Bridge = {
     if (path) ipcRenderer.send('recent', path);
   },
   chooseDefault: () => ipcRenderer.send('par defaut'),
+  about: () => ipcRenderer.invoke('version'),
 };
 contextBridge.exposeInMainWorld('pont', bridge);

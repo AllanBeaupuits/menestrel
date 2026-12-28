@@ -12,12 +12,13 @@
   <link rel="icon" href="icons/32.png">
   <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="reglages.css">
+  <link rel="stylesheet" href="voix.css">
   <script type="module" src="reglages.js"></script>
 </head>
 <body class="reglages">
   <!-- application -->
   <header><a href="livres.html" class="retour" id="retour"><svg viewBox="0 0 20 20"><path d="M12 5.5 7.5 10l4.5 4.5"/></svg>Bibliothèque</a></header>
-  <nav aria-label="Réglages"><a href="#voix">Voix</a><a href="#lecture">Lecture</a><a href="#bibliotheque">Bibliothèque</a><a href="#ouvrir">Double-clic</a><a href="#raccourcis">Raccourcis</a></nav>
+  <nav aria-label="Réglages"><a href="#voix">Voix</a><a href="#lecture">Lecture</a><a href="#bibliotheque">Bibliothèque</a><a href="#ouvrir">Double-clic</a><a href="#versions">Nouvelles versions</a><a href="#raccourcis">Raccourcis</a></nav>
   <!-- fin -->
   <main>
     <!-- extension -->
@@ -39,20 +40,16 @@
         </ol>
         <p class="erreur alerte" role="alert" hidden></p>
         <details id="main">
-          <summary>Installer à partir de fichiers déjà téléchargés</summary>
-          <label id="depot">
-            <input id="fichiers" type="file" multiple>
-            <span>Choisis ou dépose ici <b>config.json</b>, <b>tokenizer.json</b> et <b>model.q8.gguf</b>, les trois ensemble.</span>
-          </label>
+          <summary>Installer à partir de fichiers téléchargés à la main</summary>
+          <!-- inclure: fichiers-voix.html -->
         </details>
         <!-- fin -->
         <!-- application -->
         <ol>
           <li><p>Sur la page de la voix, connecte-toi à Hugging Face, puis clique sur « Agree and access repository » pour accepter les conditions.</p><button id="page">Ouvrir la page de la voix</button></li>
-          <li><p>Télécharge ces trois fichiers, 75 Mo en tout : <a href="https://huggingface.co/gradium/phonon-40m-fr/resolve/main/config.json?download=true" target="_blank">config.json</a>, <a href="https://huggingface.co/gradium/phonon-40m-fr/resolve/main/tokenizer.json?download=true" target="_blank">tokenizer.json</a> et <a href="https://huggingface.co/gradium/phonon-40m-fr/resolve/main/model.q8.gguf?download=true" target="_blank">model.q8.gguf</a>.</p></li>
           <li>
-            <p>Dépose-les ici, les trois ensemble. La voix reste ensuite disponible hors ligne.</p>
-            <label id="depot"><input id="fichiers" type="file" multiple></label>
+            <p>Télécharge ces trois fichiers, puis dépose-les ici. La voix reste ensuite disponible hors ligne.</p>
+            <!-- inclure: fichiers-voix.html -->
           </li>
         </ol>
         <p class="erreur alerte" role="alert" hidden></p>
@@ -113,6 +110,12 @@
         <p>Dans les réglages de Windows, choisis Ménestrel à côté de .epub, et de .pdf si tu veux aussi y lire tes PDF.</p>
         <button id="pardefaut">Ouvrir les réglages de Windows</button>
       </div>
+    </section>
+
+    <section id="versions">
+      <h2>Nouvelles versions</h2>
+      <p id="version"></p>
+      <label class="option"><input type="checkbox" id="annonces"><span><b>Me prévenir quand une nouvelle version sort</b>Ménestrel demande à GitHub le numéro de la dernière, une fois par jour au plus. Rien sur toi ni sur tes documents n’est envoyé.</span></label>
     </section>
     <!-- fin -->
 

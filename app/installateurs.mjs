@@ -8,8 +8,9 @@ export default {
   productName: process.platform === 'darwin' ? 'Menestrel' : 'Ménestrel',
   copyright: 'Allan Beaupuits, licence MIT',
   directories: { app: 'dist-app', output: 'installateurs' },
-  // Sans accent dans les noms de fichiers : tous les outils ne les supportent pas.
-  artifactName: 'Menestrel-${version}-${arch}.${ext}',
+  // Sans accent dans les noms de fichiers : tous les outils ne les supportent pas. Et sans numéro :
+  // les liens de téléchargement du README et de l'application mènent toujours à la dernière version.
+  artifactName: `Menestrel-${process.platform === 'win32' ? 'Windows' : process.argv.includes('--arm64') ? 'Mac-Apple' : 'Mac-Intel'}.\${ext}`,
   electronLanguages: ['fr', 'en'],
   publish: null,
 

@@ -151,3 +151,47 @@ footer select { max-width: 180px; }
 .mini #lire { width: 44px; height: 44px; border-radius: 50%; background: var(--encre); color: var(--barre); }
 .mini .avancee { position: absolute; inset: auto 0 0; height: 5px; background: var(--trait); }
 .mini .avancee i { display: block; height: 100%; background: var(--surligneur); }
+
+/* Une nouvelle version, annoncée en haut de la bibliothèque. */
+#nouveaute { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 1240px; margin: 0 auto; padding: 14px 44px 0; font-size: 14px; }
+#nouveaute span { flex: 0 1 auto; margin-right: 6px; line-height: 1.45; }
+#nouveaute .fort { height: 34px; padding: 0 14px; font-size: 14px; }
+#nouveaute button { height: 34px; border-color: transparent; background: none; white-space: nowrap; }
+#nouveaute button:hover { background: var(--survol); }
+
+/* Le premier lancement : ce que fait Ménestrel à gauche, la voix à installer à droite. */
+.bienvenue { display: flex; min-height: 100vh; background: var(--barre); font-size: 15px; line-height: 1.5; }
+.bienvenue > header { position: absolute; inset: 0 0 auto; }
+.bienvenue section { display: flex; flex: 1 1 380px; flex-direction: column; justify-content: center; padding: 56px 48px 48px 56px; background: var(--bureau); }
+.bienvenue section img { margin-left: -4px; }
+.bienvenue h1 { max-width: 9em; margin: 34px 0 0; font-size: 38px; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+.bienvenue mark { display: inline-block; margin-left: -7px; padding: 0 7px 2px; border-radius: 3px 9px 6px 5px; background: var(--surligneur); color: #1d2a44; white-space: nowrap; }
+.bienvenue section p { max-width: 30em; margin: 20px 0 0; color: light-dark(#3f4a63, #b9c1d2); font-size: 16px; line-height: 1.55; }
+.bienvenue main { display: flex; flex: 1.25 1 520px; flex-direction: column; justify-content: center; padding: 64px 64px 40px; }
+.bienvenue main > div { width: 100%; max-width: 540px; }
+.bienvenue h2 { margin: 0 0 8px; font-size: 24px; letter-spacing: -0.01em; }
+.bienvenue main p { margin: 0 0 12px; }
+.bienvenue .discret { color: var(--discret); }
+.bienvenue .alerte { margin: 12px 0 0; color: var(--alerte); }
+.bienvenue ol { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: etape; }
+.bienvenue ol > li { position: relative; padding: 22px 0 22px 36px; border-top: 1px solid var(--trait); counter-increment: etape; }
+.bienvenue ol > li::before { position: absolute; left: 0; content: counter(etape); font-size: 17px; font-weight: 700; }
+.bienvenue button { height: 40px; padding: 0 15px; border: 1px solid var(--trait); border-radius: 8px; background: light-dark(#fff, #2c3548); font-weight: 600; }
+.bienvenue button:hover { background: var(--survol); }
+.bienvenue #page { display: inline-flex; align-items: center; gap: 7px; padding-right: 12px; }
+#page svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.bienvenue .suite { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; min-height: 67px; padding-top: 22px; border-top: 1px solid var(--trait); }
+.bienvenue .suite p { margin: 0; }
+.bienvenue .suite p:empty { display: none; }
+.bienvenue #plustard { flex: 1 1 260px; }
+.bienvenue #ouvrir { height: 44px; padding: 0 20px; border: 0; background: var(--encre); color: var(--barre); }
+.bienvenue #ouvrir:hover { background: light-dark(#2c3d61, #fff); }
+.bienvenue #passer { padding: 0; border: 0; background: none; color: light-dark(#2348b8, #a9c0ff); }
+@media (max-width: 960px) {
+  .bienvenue { flex-direction: column; }
+  .bienvenue section { flex: none; padding: 64px 40px 32px; }
+  .bienvenue section :is(img, p) { display: none; }
+  .bienvenue h1 { max-width: none; margin: 0; font-size: 28px; }
+  .bienvenue mark { margin-left: 0; }
+  .bienvenue main { flex: 1 0 auto; justify-content: flex-start; padding: 36px 40px; }
+}

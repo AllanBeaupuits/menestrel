@@ -3,7 +3,9 @@
 
 import { platform } from '#plateforme';
 import { EngineClient } from '../shared/engine-client';
+import { later, newVersion } from '../shared/news';
 import { isRunning, type FromEngine } from '../shared/protocol';
+import { loadSettings } from '../shared/settings';
 import { duration, whereIs, type Moment } from '../shared/timeline';
 import { lastListened, pageOf, positionId, type Item } from './library';
 import type { Shelf } from './page';
@@ -48,7 +50,26 @@ export class Desk {
 
   /** Retrouve l'écoute lancée depuis un document. */
   join(): Promise<void> {
+    void this.#announce();
     return this.#engine.join();
+  }
+
+  async #announce(): Promise<void> {
+    const news = (await loadSettings()).news && (await newVersion());
+    if (!news || news.later) return;
+    const box = $('#nouveaute');
+    const text = box.querySelector('span')!;
+    const link = box.querySelector('a')!;
+    text.textContent = `Ménestrel ${news.version} est sorti.`;
+    link.href = news.url;
+    link.onclick = () => {
+      text.textContent = 'Une fois le téléchargement fini, quitte Ménestrel et installe la nouvelle version par-dessus. Ta bibliothèque et tes voix restent en place.';
+    };
+    box.querySelector('button')!.onclick = () => {
+      box.hidden = true;
+      void later(news);
+    };
+    box.hidden = false;
   }
 
   /** L'écoute d'un document qu'on retire s'arrête. */

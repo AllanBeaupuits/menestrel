@@ -145,5 +145,11 @@ addEventListener('drop', (event) => {
 addEventListener('pageshow', (event) => event.persisted && void show());
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void show());
 
+if (desk && !(await platform.read('accueil'))) {
+  // Premier lancement. Les fichiers ouverts depuis l'ordinateur attendent la fin de l'accueil.
+  document.body.hidden = true;
+  location.replace('bienvenue.html');
+  await new Promise(() => {});
+}
 await desk?.join();
 if (!desk || !(await takeOpened())) await show();

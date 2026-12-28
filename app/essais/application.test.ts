@@ -3,7 +3,7 @@
 
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
@@ -29,7 +29,7 @@ const profile = () => `--user-data-dir=${inFolder('profil')}`;
 const bundle = process.platform === 'darwin' && built ? /^.*\.app/.exec(built)![0] : null;
 
 /** Lance l'application. Avec un fichier, comme le ferait un double-clic. */
-async function launch(file?: string, title = 'Ménestrel'): Promise<void> {
+async function launch(file?: string, title = 'Ménestrel', shown = file ? 'livre.html' : 'livres.html'): Promise<void> {
   const debugging = join(inFolder('profil'), 'DevToolsActivePort');
   await rm(debugging, { force: true });
   const flags = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), profile(), '--remote-debugging-port=0', '--disable-audio-output'];
@@ -56,7 +56,7 @@ async function launch(file?: string, title = 'Ménestrel'): Promise<void> {
   browser = await chromium.connectOverCDP(`http://${address}`);
   browser.contexts()[0]!.setDefaultTimeout(20_000);
   browser.contexts()[0]!.on('weberror', (error) => problems.push(error.error().message));
-  reader = await page(file ? 'livre.html' : 'livres.html');
+  reader = await page(shown);
 }
 
 const page = (name: string) => vi.waitUntil(() => browser!.contexts()[0]!.pages().find((one) => one.url().includes(name)), { timeout: 20_000 });
@@ -105,7 +105,8 @@ beforeAll(async () => {
       ['The Return', 'They came back to the Earth.'],
     ]),
   );
-  await launch();
+  await writeFile(inFolder('config (1).json'), JSON.stringify({ flow_lm: {} }));
+  await launch(undefined, 'Bienvenue dans Ménestrel', 'bienvenue.html');
 }, LAUNCH + 10_000);
 afterAll(async () => {
   await quit();
@@ -116,6 +117,34 @@ it('isole les pages et ne leur donne accès à rien', async () => {
   expect(await reader.evaluate(() => crossOriginIsolated)).toBe(true);
   expect(await reader.evaluate(() => typeof (globalThis as { require?: unknown }).require)).toBe('undefined');
   expect(await reader.evaluate(() => fetch('https://example.com').then(() => 'passé', () => 'refusé'))).toBe('refusé');
+});
+
+it('accueille au premier lancement, et dit quels fichiers de la voix manquent', async () => {
+  await drop('livre.epub');
+  await reader.locator('.alerte', { hasText: 'Il manque encore config.json, tokenizer.json et model.q8.gguf.' }).waitFor();
+  await drop('config (1).json');
+  await reader.locator('.recu', { hasText: 'config.json' }).waitFor();
+  expect(await reader.locator('.recu').count()).toBe(1);
+  await reader.click('#passer');
+  await reader.waitForURL(/livres\.html/);
+});
+
+it('annonce une nouvelle version, et n’insiste pas', async () => {
+  const installer = await reader.evaluate(() => window.pont.about().then((about) => about.installer));
+  const url = `https://github.com/AllanBeaupuits/lecteur-pdf/releases/download/v99.0.0/${installer}`;
+  await reader.route('https://api.github.com/**', (route) =>
+    route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { tag_name: 'v99.0.0', assets: [{ name: 'autre.zip', browser_download_url: '' }, { name: installer, browser_download_url: url }] } }),
+  );
+  await reader.evaluate(() => localStorage.removeItem('version'));
+  await reader.reload();
+  await reader.locator('#nouveaute', { hasText: 'Ménestrel 99.0.0 est sorti.' }).waitFor();
+  expect(await reader.getAttribute('#nouveaute a', 'href')).toBe(url);
+  await reader.click('#nouveaute button');
+  await reader.reload();
+  await reader.waitForSelector('#vide:visible');
+  expect(await reader.isVisible('#nouveaute')).toBe(false);
+  await reader.unroute('https://api.github.com/**');
+  await reader.evaluate(() => localStorage.removeItem('version'));
 });
 
 it('range les PDF et les livres, et les retrouve', async () => {
@@ -235,6 +264,8 @@ it.runIf(online)('lit avec la voix anglaise, d’une page à l’autre et après
 /** Un vrai double-clic, sur une machine de GitHub où rien d'autre n'ouvre les EPUB. */
 it.runIf(process.platform === 'win32' && process.env.CI)('s’ouvre d’un double-clic sous Windows', { timeout: LAUNCH }, async () => {
   await quit();
+  // Le même profil, à sa place habituelle : l'accueil est déjà passé.
+  await cp(inFolder('profil'), join(process.env.APPDATA!, 'Ménestrel'), { recursive: true });
   const windows = () => execFileSync('powershell', ['-NoProfile', '-Command', '[Console]::OutputEncoding = [Text.Encoding]::UTF8; (Get-Process Menestrel -ErrorAction Ignore).MainWindowTitle'], { encoding: 'utf8' });
   execFileSync('cmd', ['/c', 'start', '', inFolder('livre.epub')]);
   try {

@@ -1,5 +1,6 @@
-# Construit l'extension et publie lecteur-pdf.zip dans les Releases.
+# Construit l'extension et Ménestrel, puis les publie ensemble dans les Releases.
 # Se lance quand la version change dans public/manifest.json, ou à la main depuis l'onglet Actions.
+# Depuis une autre branche que main, tout est construit et essayé, mais rien n'est publié.
 name: Publier
 
 on:
@@ -9,18 +10,20 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency: publier
 
 jobs:
-  publier:
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      nouvelle: ${{ steps.version.outputs.nouvelle }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-
       - name: Lire la version
         id: version
         run: |
@@ -33,27 +36,45 @@ jobs:
             echo "nouvelle=oui" >> "$GITHUB_OUTPUT"
           fi
 
-      - if: steps.version.outputs.nouvelle == 'oui'
-        uses: actions/setup-node@v7
+  application:
+    needs: version
+    if: needs.version.outputs.nouvelle == 'oui'
+    uses: ./.github/workflows/application.yml
+
+  publier:
+    needs: [version, application]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
-      - name: Vérifier et construire
-        if: steps.version.outputs.nouvelle == 'oui'
+      # Les types et les tests viennent de passer dans application.yml.
+      - name: Construire l'extension
         run: |
           npm ci
-          npm run check
-          npm test
           npm run zip
 
-      - name: Publier
-        if: steps.version.outputs.nouvelle == 'oui'
-        env:
-          TAG: ${{ steps.version.outputs.tag }}
+      - name: Reprendre les installateurs
         run: |
-          gh release create "$TAG" lecteur-pdf.zip \
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | "\(.id) \(.name)"' |
+            while read -r id nom; do gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$nom"; done
+          cat .github/nouveautes.md .github/installer.md > notes.md
+          ls -l Menestrel-Mac-Apple.dmg Menestrel-Mac-Intel.dmg Menestrel-Windows.exe lecteur-pdf.zip
+          file Menestrel-*
+
+      - name: Publier
+        if: github.ref == 'refs/heads/main'
+        run: |
+          gh release create "$TAG" Menestrel-Mac-Apple.dmg Menestrel-Mac-Intel.dmg Menestrel-Windows.exe lecteur-pdf.zip \
             --target "$GITHUB_SHA" \
-            --title "Lecteur PDF ${TAG#v}" \
-            --notes-file .github/installer.md \
-            --generate-notes
+            --title "Ménestrel et Lecteur PDF ${TAG#v}" \
+            --notes-file notes.md

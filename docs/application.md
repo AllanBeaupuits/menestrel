@@ -10,7 +10,7 @@ Ménestrel est une application autonome qui lit à voix haute les PDF et les liv
 | Installateurs | electron-builder, sur les machines de GitHub | Un `.dmg` pour Mac (Apple et Intel), un `.exe` pour Windows, sans posséder les deux ordinateurs. |
 | Signature | Aucune au début | Un avertissement s'affiche au premier lancement. Un guide illustré l'explique. |
 | Voix française | Installée à part par chaque personne, comme dans l'extension | Elle n'est jamais fournie avec l'application. On dépose ses trois fichiers, et la connexion à Hugging Face pourra venir après. |
-| Données | Tout reste sur l'ordinateur | Aucun compte, aucune mesure d'usage. |
+| Données | Tout reste sur l'ordinateur | Aucun compte, aucune mesure d'usage. Seul le numéro de la dernière version est demandé à GitHub. |
 
 ## Ce qui a été vérifié
 
@@ -39,6 +39,8 @@ src/
     page.ts           la page de la bibliothèque
     desk.ts           ce que l'application y ajoute : reprise, recherche, barre d'écoute
   mini/               le mini-lecteur
+  welcome/            l'accueil du premier lancement
+  shared/news.ts      l'annonce des nouvelles versions
   viewer, book, reading, text, engine, shared    code commun
 app/
   principal.ts        démarrage, moteur vocal caché, demandes des pages
@@ -140,7 +142,7 @@ Le mini-lecteur s'ouvre en plus de la fenêtre principale. L'application s'arrê
 
 La touche lecture du clavier passe par la « session média » de Chrome, déjà en place dans l'extension. Elle a été essayée sous Linux, où tout suit le même chemin, pas encore sur un vrai clavier de Mac ou de PC.
 
-### 5. La première version publique
+### 5. La première version publique (faite)
 
 - Écran de premier lancement, qui installe la voix française.
 - Guide illustré pour ouvrir l'application malgré l'avertissement de Mac et de Windows.
@@ -149,6 +151,12 @@ La touche lecture du clavier passe par la « session média » de Chrome, déjà
 - README réorganisé : l'application d'un côté, l'extension de l'autre.
 
 **Terminé quand** quelqu'un qui ne connaît pas le projet l'installe et écoute un livre sans aide.
+
+L'accueil s'affiche tant que la personne n'a ni installé la voix ni passé l'étape. Un document ouvert d'un double-clic attend la fin de l'accueil, puis s'ouvre.
+
+Les avertissements du guide ont été relevés sur les machines de GitHub, en ouvrant Ménestrel comme s'il venait d'être téléchargé. Sur Mac, le bouton mis en avant est « Placer dans la corbeille » : le guide insiste sur « Terminé ».
+
+L'annonce compare le numéro de la dernière Release à celui de l'application, une fois par jour au plus. Elle ne paraît que si cette Release contient un installateur pour l'ordinateur, et se désactive dans les réglages.
 
 ### 6. Ensuite, selon l'accueil
 

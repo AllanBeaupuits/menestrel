@@ -1,22 +1,41 @@
-# Lecteur PDF
+# Ménestrel et Lecteur PDF
 
-Extension Chrome qui lit à voix haute les PDF ouverts dans le navigateur et les livres EPUB, avec une voix neuronale naturelle, gratuite, calculée sur l'ordinateur.
+Lisent à voix haute les PDF et les livres EPUB, avec une voix neuronale naturelle, gratuite, calculée sur l'ordinateur.
 
-![Une phrase surlignée pendant la lecture](docs/apercu.png)
+- **[Ménestrel](#ménestrel-pour-mac-et-windows)** est une application pour Mac et Windows.
+- **[Lecteur PDF](#lecteur-pdf-pour-chrome)** est une extension Chrome, qui lit les PDF directement dans le navigateur.
 
-- Prend la place du lecteur PDF de Chrome, pour les PDF en ligne comme pour les fichiers locaux.
-- Garde tes livres EPUB dans une petite bibliothèque, avec leur sommaire et ce que tu en as déjà écouté.
-- Surligne la phrase lue et fait défiler la page. Un clic sur une phrase y amène la voix.
-- Saute ce qui gêne l'écoute : en-têtes répétés, numéros de page, notes de bas de page, sommaire, bibliographie, texte des schémas, références comme `[12]` ou `(Dupont, 2019)`, adresses à rallonge. Peut aussi sauter toutes les parenthèses.
-- Recolle les mots et les phrases coupés d'une ligne, d'une colonne ou d'une page à l'autre.
-- Règle la vitesse sans déformer la voix, retient où tu t'es arrêté dans chaque document.
-- Français et anglais, reconnus automatiquement.
+![Ménestrel lit un livre, la phrase en cours est surlignée et le mini-lecteur la montre aussi](docs/menestrel.png)
 
-Aucun document ni livre ne quitte l'ordinateur. Seuls les fichiers de la voix sont téléchargés, une fois, depuis Hugging Face.
+Les deux partagent la même lecture :
 
-## Installer
+- La phrase lue est surlignée et la page défile. Un clic sur une phrase y amène la voix.
+- Ce qui gêne l'écoute est sauté : en-têtes répétés, numéros de page, notes de bas de page, sommaire, bibliographie, texte des schémas, références comme `[12]` ou `(Dupont, 2019)`, adresses à rallonge. On peut aussi sauter toutes les parenthèses.
+- Les mots et les phrases coupés d'une ligne, d'une colonne ou d'une page à l'autre sont recollés.
+- La vitesse se règle sans déformer la voix, et chaque document retient où tu t'es arrêté.
+- Le français et l'anglais sont reconnus automatiquement.
 
-Il faut Chrome 151 ou plus récent.
+Aucun document ni livre ne quitte l'ordinateur. Les fichiers de la voix sont téléchargés une fois, depuis Hugging Face. Ménestrel demande aussi à GitHub, une fois par jour au plus, s'il existe une nouvelle version : cela se désactive dans les réglages.
+
+## Ménestrel, pour Mac et Windows
+
+| Ton ordinateur | Télécharger |
+| --- | --- |
+| Mac avec une puce Apple (M1 ou plus récent) | [Menestrel-Mac-Apple.dmg](https://github.com/AllanBeaupuits/lecteur-pdf/releases/latest/download/Menestrel-Mac-Apple.dmg) |
+| Mac Intel | [Menestrel-Mac-Intel.dmg](https://github.com/AllanBeaupuits/lecteur-pdf/releases/latest/download/Menestrel-Mac-Intel.dmg) |
+| Windows | [Menestrel-Windows.exe](https://github.com/AllanBeaupuits/lecteur-pdf/releases/latest/download/Menestrel-Windows.exe) |
+
+La première fois, ton ordinateur prévient qu'il ne connaît pas Ménestrel. Le **[guide illustré](docs/installer.md)** montre où cliquer. L'écran d'accueil t'aide ensuite à installer la voix française.
+
+- Une bibliothèque garde tes livres et tes PDF. « Reprendre l'écoute » retrouve la phrase où tu t'es arrêté.
+- L'écoute continue quand tu changes de page, et le mini-lecteur reste au premier plan pendant que tu fais autre chose.
+- Un double-clic sur un PDF ou un EPUB peut l'ouvrir dans Ménestrel : les réglages expliquent comment le choisir.
+
+## Lecteur PDF, pour Chrome
+
+L'extension prend la place du lecteur PDF de Chrome, pour les PDF en ligne comme pour les fichiers locaux. Elle garde aussi tes livres EPUB dans une petite bibliothèque. Il faut Chrome 151 ou plus récent.
+
+![Un PDF lu dans Chrome, avec la phrase en cours surlignée](docs/apercu.png)
 
 1. Télécharge [`lecteur-pdf.zip`](https://github.com/AllanBeaupuits/lecteur-pdf/releases/latest/download/lecteur-pdf.zip) et décompresse-le dans un dossier que tu garderas. Le bouton « Code > Download ZIP » de GitHub ne convient pas : il ne donne que le code source.
 2. Dans `chrome://extensions`, active le **Mode développeur**, puis **Charger l'extension non empaquetée** et choisis ce dossier.
@@ -24,7 +43,7 @@ Il faut Chrome 151 ou plus récent.
 4. Reviens dans les réglages et appuie sur **Installer la voix** (75 Mo). Si Hugging Face refuse, télécharge à la main `config.json`, `tokenizer.json` et `model.q8.gguf`, et dépose-les au même endroit.
 5. Pour les textes en anglais, installe aussi la **voix anglaise** (65 Mo, sans compte). Sinon, elle s'installera au premier document en anglais.
 
-## Lire un livre EPUB
+### Lire un livre EPUB
 
 Chrome ne sait pas ouvrir un EPUB : il le télécharge. Clique donc sur l'icône de l'extension pour ouvrir **Mes livres**, puis choisis le fichier ou dépose-le sur la page. L'extension en garde une copie : la fois suivante, il suffit de cliquer sur sa couverture.
 
@@ -34,10 +53,12 @@ Chrome ne sait pas ouvrir un EPUB : il le télécharge. Clique donc sur l'icône
 
 | Touche | Effet |
 | --- | --- |
-| `⌥ P` (`Alt P` sous Windows) | Écouter ou mettre en pause, même depuis un autre onglet |
+| `⌥ P` (`Alt P` sous Windows) | Écouter ou mettre en pause. Dans Chrome, même depuis un autre onglet |
 | `⌥` + clic (`Alt` + clic) | Lire à partir de la phrase cliquée |
 | `Espace` | Pause et reprise, une fois l'écoute commencée |
 | `←` `→` | Phrase précédente ou suivante, une fois l'écoute commencée |
+| `⌘ O` (`Ctrl O`) | Ménestrel : ajouter un document |
+| `⇧ ⌘ M` (`Ctrl Maj M`) | Ménestrel : ouvrir le mini-lecteur |
 
 ## Comment c'est fait
 
@@ -49,7 +70,7 @@ affiche, extrait le texte           →  phonon-tts calcule la voix,
 surligne la phrase en cours         ←  l'enchaîne et dit où il en est
 ```
 
-- `src/plateforme` contient tout ce qui dépend de Chrome, ou d'Electron pour l'application Ménestrel. `mime.ts` y reçoit les PDF grâce à [`chrome.mimeHandler`](https://developer.chrome.com/docs/extensions/reference/api/mimeHandler).
+- `src/plateforme` contient tout ce qui dépend de Chrome, ou d'Electron pour Ménestrel, dont le reste du code est dans `app`. `mime.ts` y reçoit les PDF grâce à [`chrome.mimeHandler`](https://developer.chrome.com/docs/extensions/reference/api/mimeHandler).
 - `src/book/epub.ts` ouvre l'archive d'un EPUB et lit son ordre de lecture et son sommaire. `render.ts` en recopie les pages sans scripts ni mise en page de l'éditeur.
 - `src/library/library.ts` garde les livres, et les PDF dans Ménestrel. `desk.ts` tient ce qui n'existe que dans Ménestrel : la reprise, la recherche et la barre d'écoute.
 - `src/reading/controls.ts` tient les commandes d'écoute, les mêmes pour les PDF et les livres.
@@ -74,25 +95,25 @@ npm run watch    # reconstruit à chaque modification
 npm run zip      # archive de l'extension
 ```
 
-Pour publier une version, change `version` dans `public/manifest.json` et pousse sur `main` : GitHub lance les tests, construit l'extension et ajoute `lecteur-pdf.zip` aux [Releases](https://github.com/AllanBeaupuits/lecteur-pdf/releases). Le même travail se lance à la main depuis l'onglet Actions, « Publier », « Run workflow ».
-
-### Ménestrel, l'application Mac et Windows
-
-En préparation : le [plan](docs/application.md) dit où elle en est. Elle partage le code de l'extension, et son propre code est dans `app`.
+### Ménestrel
 
 ```bash
 npm run app       # construit l'application et la lance
 npm run test:app  # l'essaie comme une personne, après npm run build:app
 ```
 
-À chaque modification, l'action « Application » la teste sur Mac, Windows et Linux, et garde ses installateurs deux semaines en bas de sa page.
+À chaque modification, l'action « Application » la teste sur Mac, Windows et Linux, et garde ses installateurs deux semaines en bas de sa page. Le [plan](docs/application.md) explique les choix.
+
+### Publier une version
+
+L'extension et Ménestrel sortent ensemble, avec le même numéro. Raconte ce qui change dans `.github/nouveautes.md`, change `version` dans `public/manifest.json` et pousse sur `main` : GitHub teste tout, construit les installateurs et l'extension, puis crée la [Release](https://github.com/AllanBeaupuits/lecteur-pdf/releases). Le même travail se lance à la main depuis l'onglet Actions, « Publier », « Run workflow ». Depuis une autre branche, il fait tout sauf publier.
 
 ## Limites connues
 
 - Les PDF scannés n'ont pas de texte : il faudrait ajouter une reconnaissance de caractères.
 - Les livres protégés par un verrou numérique (DRM) et les formats Kindle (AZW, MOBI) ne s'ouvrent pas.
 - Les formules et les tableaux sont lus tels quels, donc mal.
-- L'impression passe par le lecteur de Chrome (bouton en haut à droite).
+- Dans Chrome, l'impression passe par le lecteur d'origine (bouton en haut à droite).
 
 ## Voix et licences
 
@@ -100,4 +121,4 @@ Le code de ce dépôt est sous [licence MIT](LICENSE) : tu peux le réutiliser e
 
 - [Phonon 40M français](https://huggingface.co/gradium/phonon-40m-fr), de Gradium : CC BY-NC 4.0, **usage non commercial**. Ses fichiers ne sont pas dans ce dépôt et ne doivent pas y être ajoutés.
 - [Phonon 31M anglais](https://huggingface.co/gradium/phonon-31m-en) : Apache 2.0.
-- [phonon-tts](https://www.npmjs.com/package/phonon-tts) : MIT ou Apache 2.0. [pdf.js](https://github.com/mozilla/pdf.js) : Apache 2.0. [fflate](https://github.com/101arrowz/fflate) : MIT. [franc](https://github.com/wooorm/franc) : MIT.
+- [phonon-tts](https://www.npmjs.com/package/phonon-tts) : MIT ou Apache 2.0. [pdf.js](https://github.com/mozilla/pdf.js) : Apache 2.0. [fflate](https://github.com/101arrowz/fflate) : MIT. [franc](https://github.com/wooorm/franc) et [Electron](https://github.com/electron/electron) : MIT.

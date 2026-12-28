@@ -32,8 +32,8 @@ const HEADERS = {
     "img-src 'self' blob: data:",
     "font-src 'self' blob: data:",
     'media-src blob:',
-    // Les voix viennent de Hugging Face. Rien d'autre ne sort de l'ordinateur.
-    "connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co",
+    // Les voix viennent de Hugging Face, et le numéro de la dernière version de GitHub.
+    "connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://api.github.com",
     "base-uri 'none'",
     "form-action 'self'",
   ].join('; '),

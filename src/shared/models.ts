@@ -82,10 +82,15 @@ export async function install(lang: Lang, onProgress: (loaded: number, total: nu
   if (lang === 'en') await caches.delete('phonon-tts-v1');
 }
 
-/** Installe des fichiers choisis à la main, reconnus par leur contenu et non par leur nom. */
-export async function importFiles(lang: Lang, files: Iterable<File>): Promise<Part[]> {
-  const found: Partial<Record<Part, Blob>> = {};
+export type VoiceFiles = Partial<Record<Part, Blob>>;
+
+/**
+ * Ajoute à `found` les fichiers choisis à la main, reconnus par leur contenu et non par leur nom.
+ * Installe la voix quand les trois y sont, et rend ceux qui manquent.
+ */
+export async function importFiles(lang: Lang, files: Iterable<File>, found: VoiceFiles): Promise<Part[]> {
   for (const file of files) {
+    if (/\.(?:crdownload|part|download)$/i.test(file.name)) throw new Error('Un fichier est encore en cours de téléchargement. Attends qu’il soit complet.');
     const part = await identify(file);
     if (part) found[part] = file;
   }

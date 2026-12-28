@@ -3,10 +3,12 @@ import { listItems } from '../library/library';
 import { EngineClient } from '../shared/engine-client';
 import { onMac, showLocalKeys } from '../shared/keys';
 import {
-  AccessError, fileName, FRENCH_PAGE, importFiles, install, isInstalled, listVoices, remove, voiceLabel,
+  AccessError, FRENCH_PAGE, install, isInstalled, listVoices, remove, voiceLabel,
 } from '../shared/models';
 import type { FromEngine, Lang } from '../shared/protocol';
+import { newVersion } from '../shared/news';
 import { loadSettings, saveSettings } from '../shared/settings';
+import { receiveVoice } from './files';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SAMPLES: Record<Lang, string[]> = {
@@ -146,28 +148,7 @@ const panels = [french, new VoicePanel('en')];
 
 $('page').onclick = () => platform.openLink(FRENCH_PAGE);
 
-async function take(files: Iterable<File>): Promise<void> {
-  french.fail('');
-  try {
-    const missing = await importFiles('fr', files);
-    if (missing.length) return french.fail(`Il manque ${missing.map(fileName).join(' et ')}. Choisis les trois fichiers ensemble.`);
-    await french.refresh();
-  } catch (error) {
-    french.fail(messageOf(error));
-  }
-}
-$<HTMLInputElement>('fichiers').onchange = (event) => void take((event.target as HTMLInputElement).files ?? []);
-const drop = $('depot');
-drop.ondragover = (event) => {
-  event.preventDefault();
-  drop.classList.add('survol');
-};
-drop.ondragleave = () => drop.classList.remove('survol');
-drop.ondrop = (event) => {
-  event.preventDefault();
-  drop.classList.remove('survol');
-  void take(event.dataTransfer?.files ?? []);
-};
+receiveVoice($('depot'), () => void french.refresh(), (text) => french.fail(text));
 
 // ---------------------------------------------------------------- Options
 
@@ -195,6 +176,13 @@ if (platform.oneWindow) {
   document.querySelector<HTMLElement>('#ouvrir .mac')!.hidden = !onMac;
   document.querySelector<HTMLElement>('#ouvrir .windows')!.hidden = !/win/i.test(navigator.platform);
   $('pardefaut').onclick = () => platform.desktop!.chooseDefault();
+  const announce = $<HTMLInputElement>('annonces');
+  announce.checked = settings.news;
+  announce.onchange = async () => {
+    settings = await saveSettings({ news: announce.checked });
+    void showVersion();
+  };
+  void showVersion();
   const items = await listItems();
   const size = items.reduce((sum, item) => sum + (item.size ?? 0), 0);
   $('place').textContent = items.length
@@ -209,6 +197,13 @@ if (platform.oneWindow) {
       navigation.back();
     };
   }
+}
+
+async function showVersion(): Promise<void> {
+  const { version } = await platform.desktop!.about();
+  $('version').textContent = `Tu utilises Ménestrel ${version}. `;
+  const news = settings.news && (await newVersion());
+  if (news) $('version').append(Object.assign(document.createElement('a'), { href: news.url, target: '_blank', textContent: `Télécharger la version ${news.version}` }));
 }
 
 await Promise.all(panels.map((p) => p.refresh()));

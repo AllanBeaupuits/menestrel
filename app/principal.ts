@@ -7,6 +7,8 @@ import { setMenu } from './menus';
 import { PAGES, SCHEME, serve } from './pages';
 
 const mac = process.platform === 'darwin';
+/** Les noms donnés dans installateurs.mjs. Un Mac Apple peut faire tourner la version Intel. */
+const installer = mac ? `Menestrel-Mac-${process.arch === 'arm64' || app.runningUnderARM64Translation ? 'Apple' : 'Intel'}.dmg` : 'Menestrel-Windows.exe';
 
 app.setName('Ménestrel');
 // Le même que dans installateurs.mjs : Windows y rattache les documents récents et le nom affiché
@@ -45,6 +47,7 @@ app.on('window-all-closed', () => mac || app.quit());
 ipcMain.handle('moteur tourne', () => engine !== null);
 ipcMain.on('moteur', async ({ ports }) => (await startEngine()).webContents.postMessage('page', null, ports));
 ipcMain.handle('fichier', next);
+ipcMain.handle('version', () => ({ version: app.getVersion(), installer }));
 ipcMain.on('recent', (_event, path: string) => app.addRecentDocument(path));
 ipcMain.on('mini', showMini);
 ipcMain.on('montrer', (_event, page: string, behind: boolean) => {

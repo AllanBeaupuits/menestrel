@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Bienvenue dans Ménestrel</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="voix.css">
+  <script type="module" src="bienvenue.js"></script>
+</head>
+<body class="bienvenue">
+  <header></header>
+  <section>
+    <img src="icons/ara.svg" alt="" width="112" height="112">
+    <h1>Tes PDF et tes&nbsp;livres, <mark>lus à voix haute</mark></h1>
+    <p>La voix est calculée sur ton ordinateur. Tes documents n’en sortent pas, et tout marche sans connexion une fois la voix installée.</p>
+  </section>
+  <main>
+    <div>
+      <h2>Installe la voix française</h2>
+      <p class="discret">C’est à faire une seule fois. La voix vient de Gradium, elle est gratuite pour un usage personnel.</p>
+      <ol>
+        <li><p>Sur la page de la voix, connecte-toi à Hugging Face et clique sur «&nbsp;Agree and access repository&nbsp;». Le compte est gratuit.</p><button id="page">Ouvrir la page<svg viewBox="0 0 20 20"><path d="M8 5.5H5.5v9h9V12M11 5h4v4m0-4-6 6"/></svg></button></li>
+        <li>
+          <p>Télécharge ces trois fichiers, puis dépose-les ici.</p>
+          <!-- inclure: fichiers-voix.html -->
+          <p class="alerte" role="alert" hidden></p>
+        </li>
+      </ol>
+      <div class="suite">
+        <p id="prete" role="status"></p>
+        <button class="fort" id="ouvrir" hidden>Ouvrir ma bibliothèque</button>
+        <button class="lien" id="passer">Passer cette étape</button>
+        <p class="discret" id="plustard">Tu la retrouveras dans les réglages. La voix anglaise, elle, s’installe sans compte.</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

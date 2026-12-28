@@ -9,11 +9,13 @@ export interface Settings {
   clean: boolean;
   /** Saute tout ce qui est entre parenthèses, pas seulement les références. */
   skipParens: boolean;
+  /** Annonce les nouvelles versions, dans l'application. */
+  news: boolean;
 }
 
 // La voix fournie avec le modèle français parle avec un accent anglais : on prend donc une voix
 // française du catalogue, celle des exemples de Gradium.
-export const DEFAULTS: Settings = { rate: 1, voices: { fr: 'Augustin', en: 'Harper' }, clean: true, skipParens: false };
+export const DEFAULTS: Settings = { rate: 1, voices: { fr: 'Augustin', en: 'Harper' }, clean: true, skipParens: false, news: true };
 
 export async function loadSettings(): Promise<Settings> {
   const settings = await platform.read<Partial<Settings>>('settings');

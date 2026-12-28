@@ -4,6 +4,7 @@ import { parseVoices, voiceLabel } from '../src/shared/models';
 
 vi.stubGlobal('chrome', {});
 const { nameOf } = await import('../src/plateforme/mime');
+const { isNewer } = await import('../src/shared/news');
 
 describe('nom du document', () => {
   const name = (originalUrl: string, disposition?: string) =>
@@ -15,6 +16,16 @@ describe('nom du document', () => {
     expect(name('file:///Users/a/M%C3%A9moire.pdf')).toBe('Mémoire.pdf');
     expect(name('https://a.fr/article?id=3')).toBe('article.pdf');
     expect(name('https://a.fr/100%.pdf')).toBe('100%.pdf');
+  });
+});
+
+describe('nouvelle version', () => {
+  it('compare les numéros, pas les textes', () => {
+    expect(isNewer('0.10.0', '0.9.1')).toBe(true);
+    expect(isNewer('1.0', '0.9.1')).toBe(true);
+    expect(isNewer('0.3.1', '0.3')).toBe(true);
+    for (const old of ['0.3.0', '0.2.9', '0.3']) expect(isNewer(old, '0.3.0')).toBe(false);
+    expect(isNewer('', '0.3.0')).toBe(false);
   });
 });
 

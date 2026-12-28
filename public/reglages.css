@@ -17,8 +17,6 @@ li { margin-bottom: 18px; }
 li p { margin-bottom: 8px; }
 progress { width: 200px; margin-left: 14px; vertical-align: middle; accent-color: var(--encre); }
 summary { cursor: pointer; color: var(--discret); }
-#depot { display: grid; gap: 10px; margin-top: 12px; padding: 18px; border: 1.5px dashed var(--discret); border-radius: 8px; }
-#depot.survol { background: var(--survol); }
 
 .ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
 select { padding: 7px 8px; border: 1px solid var(--trait); border-radius: 8px; background: light-dark(#fff, #2c3548); margin-left: 6px; }

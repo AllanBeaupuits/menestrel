@@ -1,6 +1,7 @@
 # Essaie Ménestrel sur chaque système et construit ses installateurs.
-# Se lance quand l'application change, ou à la main depuis l'onglet Actions. Rien n'est publié :
-# les installateurs se téléchargent en bas de la page de l'exécution, pendant deux semaines.
+# Se lance quand l'application change, à la main depuis l'onglet Actions, ou depuis publier.yml.
+# Seul ce dernier publie : ici, les installateurs restent deux semaines en bas de la page de
+# l'exécution.
 name: Application
 
 on:
@@ -13,12 +14,13 @@ on:
       - package-lock.json
       - .github/workflows/application.yml
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: application-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
