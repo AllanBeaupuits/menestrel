@@ -14,18 +14,21 @@
   <link rel="stylesheet" href="reglages.css">
   <script type="module" src="reglages.js"></script>
 </head>
-<body>
+<body class="reglages">
+  <!-- application -->
+  <header><a href="livres.html" class="retour" id="retour"><svg viewBox="0 0 20 20"><path d="M12 5.5 7.5 10l4.5 4.5"/></svg>Bibliothèque</a></header>
+  <nav aria-label="Réglages"><a href="#voix">Voix</a><a href="#lecture">Lecture</a><a href="#bibliotheque">Bibliothèque</a><a href="#raccourcis">Raccourcis</a></nav>
+  <!-- fin -->
   <main>
     <!-- extension -->
     <h1>Lecteur PDF</h1>
     <p class="intro">Ouvre un PDF dans Chrome ou un livre depuis <a href="livres.html">ta bibliothèque</a>, appuie sur Écouter, et suis la phrase surlignée. Tout est calculé sur ton ordinateur : tes documents n’en sortent pas.</p>
     <!-- fin -->
     <!-- application -->
-    <h1>Ménestrel</h1>
-    <p class="intro">Ouvre un PDF ou un livre, appuie sur Écouter, et suis la phrase surlignée. Tout est calculé sur ton ordinateur : tes documents n’en sortent pas.</p>
+    <h1>Réglages</h1>
     <!-- fin -->
 
-    <section data-langue="fr">
+    <section data-langue="fr" id="voix">
       <h2>Voix française</h2>
       <div class="absente" hidden>
         <p>La voix vient de Gradium. Elle est gratuite pour un usage personnel, à condition d’accepter ses conditions une fois.</p>
@@ -82,7 +85,7 @@
       </div>
     </section>
 
-    <section>
+    <section id="lecture">
       <h2>Lecture</h2>
       <label class="option"><input type="checkbox" id="epuree"><span><b>Aller à l’essentiel</b>Saute les en-têtes, les numéros de page, les notes, le sommaire, la bibliographie, l’intérieur des schémas et les références comme [12], (Dupont, 2019) ou (voir fig. 3).</span></label>
       <label class="option"><input type="checkbox" id="parentheses"><span><b>Sauter toutes les parenthèses</b>Passe aussi les précisions entre parenthèses, comme (soit 484 pieds carrés).</span></label>
@@ -91,14 +94,22 @@
       <!-- fin -->
     </section>
 
-    <section>
+    <!-- application -->
+    <section id="bibliotheque">
+      <h2>Bibliothèque</h2>
+      <p id="place"></p>
+      <p>Ménestrel lit une copie de tes documents. Tout est calculé sur ton ordinateur : ils n’en sortent pas.</p>
+    </section>
+    <!-- fin -->
+
+    <section id="raccourcis">
       <h2>Raccourcis</h2>
       <dl>
         <!-- extension -->
         <div><dt><kbd>⌥</kbd> <kbd>P</kbd></dt><dd>Écouter ou mettre en pause, même depuis un autre onglet</dd></div>
         <!-- fin -->
         <!-- application -->
-        <div><dt><kbd>⌘</kbd> <kbd>O</kbd></dt><dd>Ouvrir un document</dd></div>
+        <div><dt><kbd>⌘</kbd> <kbd>O</kbd></dt><dd>Ajouter un document</dd></div>
         <div><dt><kbd>⌥</kbd> <kbd>P</kbd></dt><dd>Écouter ou mettre en pause</dd></div>
         <!-- fin -->
         <div><dt><kbd>⌥</kbd> + clic</dt><dd>Lire à partir de la phrase cliquée</dd></div>

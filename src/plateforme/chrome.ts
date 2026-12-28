@@ -22,6 +22,7 @@ export const platform: Platform = {
   openSettings: () => void chrome.runtime.openOptionsPage(),
   openLink: (url) => void chrome.tabs.create({ url }),
 
+  oneWindow: false,
   openedFile: openPdf,
   ...(mimeHandler && {
     chromeViewer: {

@@ -142,7 +142,7 @@ export class Epub {
           const algorithm = first(data, 'EncryptionMethod')?.getAttribute('Algorithm') ?? '';
           return !/idpf\.org\/2008\/embedding|ns\.adobe\.com\/pdf\/enc#RC/.test(algorithm);
         }));
-    if (locked) throw new BookError('Ce livre est protégé par un verrou numérique (DRM) : l’extension ne peut pas l’ouvrir.');
+    if (locked) throw new BookError('Ce livre est protégé par un verrou numérique (DRM) : il ne peut pas s’ouvrir ici.');
   }
 
   /** Le sommaire des EPUB 3. */

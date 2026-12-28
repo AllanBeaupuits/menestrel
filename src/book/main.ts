@@ -1,7 +1,7 @@
 import { platform } from '#plateforme';
+import { openItem, positionId } from '../library/library';
 import { $, ReadingControls } from '../reading/controls';
-import { BookError } from './epub';
-import { addBook, openBook, positionId } from './library';
+import { BookError, Epub } from './epub';
 import { BookView } from './render';
 import { BookSurface } from './surface';
 
@@ -13,24 +13,17 @@ let surface: BookSurface | null = null;
 
 await loadSize();
 try {
-  await open(new URLSearchParams(location.search).get('id') ?? (await addOpened()));
+  await open(new URLSearchParams(location.search).get('id') ?? '');
 } catch (error) {
   if (!(error instanceof BookError)) console.error(error);
   controls.notify(error instanceof BookError ? error.message : 'Ce livre n’a pas pu être ouvert.', 'Ma bibliothèque', () => location.assign('livres.html'));
 }
 
-/** Dans l'application, un livre choisi sur l'ordinateur rejoint d'abord la bibliothèque. */
-async function addOpened(): Promise<string> {
-  const { data } = await platform.openedFile();
-  const { id } = await addBook(new Blob([data]));
-  history.replaceState(null, '', `?id=${id}`);
-  return id;
-}
-
 async function open(id: string): Promise<void> {
   controls.say('Ouverture du livre…');
-  const epub = await openBook(id);
-  if (!epub) throw new BookError('Ce livre n’est plus dans ta bibliothèque.');
+  const found = await openItem(id);
+  if (!found) throw new BookError('Ce livre n’est plus dans ta bibliothèque.');
+  const epub = Epub.open(found.bytes);
   document.title = epub.title;
   $('titre').textContent = epub.title;
   $('titre').title = epub.author ? `${epub.title}, ${epub.author}` : epub.title;
@@ -39,8 +32,8 @@ async function open(id: string): Promise<void> {
   const view = new BookView(epub, $('livre'));
   const shown = new BookSurface(container, view, epub.toc);
   surface = shown;
-  const found = await controls.open({
-    id: positionId(id),
+  const readable = await controls.open({
+    id: positionId(found.item),
     title: epub.title,
     name: 'Ce livre',
     declared: epub.language,
@@ -51,7 +44,7 @@ async function open(id: string): Promise<void> {
       return text;
     },
   });
-  if (!found) controls.notify('Ce livre ne contient que des images : il n’y a pas de texte à lire.');
+  if (!readable) controls.notify('Ce livre ne contient que des images : il n’y a pas de texte à lire.');
   container.focus();
   // Suivre un lien du livre, c'est vouloir regarder ailleurs.
   $('livre').addEventListener('lien', () => controls.stopFollowing());

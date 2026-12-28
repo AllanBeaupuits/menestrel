@@ -5,17 +5,16 @@ import { platform } from '#plateforme';
 import { EngineClient } from '../shared/engine-client';
 import { showLocalKeys } from '../shared/keys';
 import { isInstalled, listVoices, voiceLabel } from '../shared/models';
-import type { FromEngine, Lang } from '../shared/protocol';
+import { isRunning, type FromEngine, type Lang } from '../shared/protocol';
 import { loadSettings, saveSettings, type Settings } from '../shared/settings';
+import { duration, Timeline, whereIs, type Outline, type Place } from '../shared/timeline';
 import { joinAccents } from '../text/accents';
 import { sentenceAt, splitSentences, type ReadableText, type Sentence } from '../text/sentences';
-import { recallPosition, rememberPosition } from './positions';
+import { allPositions } from './positions';
 import type { Surface } from './surface';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const RATES = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5, 1.75, 2, 2.5];
-/** Débit moyen de la voix à vitesse 1, pour estimer le temps restant. */
-const CHARS_PER_SECOND = 15;
 
 export interface Readable {
   /** Identifie le document pour retrouver où on en était. */
@@ -31,14 +30,13 @@ export interface Readable {
 }
 
 export class ReadingControls {
-  readonly #session = crypto.randomUUID();
   readonly #engine = new EngineClient((state) => this.#onEngine(state), () => this.#release());
   #settings!: Settings;
   #readable: Readable | null = null;
   #text: ReadableText = { text: '', paras: [] };
   #sentences: Sentence[] = [];
-  /** Caractères restant à lire à partir de chaque phrase. */
-  #remaining: number[] = [];
+  #outline!: Outline;
+  #timeline!: Timeline;
   #lang: Lang = 'fr';
   #index = 0;
   /** Vrai dès que ce document a été confié au moteur vocal, et jusqu'à ce qu'il lui échappe. */
@@ -67,21 +65,30 @@ export class ReadingControls {
   async open(readable: Readable): Promise<boolean> {
     this.#readable = readable;
     this.#text = readable.build(this.#settings);
-    this.#lang = await this.#detectLanguage(readable.declared);
+    const kept = (await allPositions())[readable.id];
+    // La langue déjà écoutée peut avoir été corrigée à la main.
+    this.#lang = kept?.lang ?? (await this.#detectLanguage(readable.declared));
     $<HTMLSelectElement>('langue').value = this.#lang;
     this.#split();
     if (!this.#sentences.length) {
       this.say('Pas de texte à lire');
       return false;
     }
-    const kept = await recallPosition(readable.id);
-    if (kept !== null) {
-      this.#index = sentenceAt(this.#sentences, kept);
+    if (kept && !kept.done) {
+      this.#index = sentenceAt(this.#sentences, kept.at);
       readable.surface.scrollTo(this.#sentences[this.#index]!, true);
     }
     for (const el of ['lire', 'precedente', 'suivante', 'piste']) $<HTMLButtonElement>(el).disabled = false;
     this.#render();
     void this.#fillVoices();
+    await this.#engine.join();
+    // « Reprendre l'écoute », dans la bibliothèque : une seule fois, pas à chaque retour ici.
+    const address = new URL(location.href);
+    if (address.searchParams.has('lire')) {
+      address.searchParams.delete('lire');
+      history.replaceState(null, '', address);
+      if (!this.#isRunning()) this.toggle();
+    }
     return true;
   }
 
@@ -108,9 +115,19 @@ export class ReadingControls {
 
   #split(): void {
     this.#sentences = splitSentences(this.#text, this.#lang, this.#settings);
-    let left = 0;
-    this.#remaining = new Array(this.#sentences.length);
-    for (let i = this.#sentences.length - 1; i >= 0; i--) this.#remaining[i] = left += this.#sentences[i]!.speech.length;
+    const { surface } = this.#readable!;
+    const places: Place[] = [];
+    this.#sentences.forEach((sentence, from) => {
+      const label = surface.placeOf(sentence);
+      if (label !== places.at(-1)?.label) places.push({ from, label });
+    });
+    this.#outline = {
+      starts: this.#sentences.map(({ start }) => start),
+      texts: this.#sentences.map(({ start, end }) => joinAccents(this.#text.text.slice(start, end)).replace(/\s+/g, ' ').trim()),
+      places,
+      chapters: surface.hasChapters,
+    };
+    this.#timeline = new Timeline(this.#sentences, this.#outline, this.#lang);
     $<HTMLInputElement>('piste').max = String(Math.max(0, this.#sentences.length - 1));
   }
 
@@ -130,8 +147,7 @@ export class ReadingControls {
 
   // -------------------------------------------------------------- Lecture
 
-  readonly #isRunning = () =>
-    this.#active && (this.#state === 'playing' || this.#state === 'buffering' || this.#state === 'loading');
+  readonly #isRunning = () => this.#active && isRunning(this.#state);
 
   #start(at: number): void {
     if (!this.#sentences.length || !this.#readable) return;
@@ -146,13 +162,15 @@ export class ReadingControls {
       this.#engine
         .load({
           type: 'load',
-          doc: this.#session,
+          doc: this.#readable.id,
           title: this.#readable.title,
           lang: this.#lang,
           voice: this.#settings.voices[this.#lang],
           rate: this.#settings.rate,
           index: this.#index,
           sentences: this.#sentences.map(({ speech, pause }) => ({ speech, pause })),
+          outline: this.#outline,
+          stays: platform.oneWindow,
         })
         .catch((error) => {
           this.#release();
@@ -193,11 +211,16 @@ export class ReadingControls {
   }
 
   #onEngine(next: FromEngine): void {
-    if (next.doc !== this.#session) return;
+    if (next.doc !== this.#readable?.id) {
+      // Une écoute commencée ailleurs : ouvrir un autre document la met en pause.
+      if (isRunning(next.status)) this.#engine.send({ type: 'pause' });
+      return;
+    }
     if (next.status === 'released') {
       this.notify('');
       return this.#release();
     }
+    if (!this.#active && !this.#follow(next)) return;
     // La voix vient peut-être d'être installée : la liste des timbres est à compléter.
     if (next.status === 'playing' && $<HTMLSelectElement>('voix').length < 2) void this.#fillVoices();
     this.#state = next.status;
@@ -209,10 +232,21 @@ export class ReadingControls {
       else this.notify(next.message ?? 'La lecture s’est arrêtée.');
     } else {
       this.notify(next.message ?? '');
-      const at = this.#state === 'ended' ? null : this.#sentences[this.#index]!.start;
-      void rememberPosition(this.#readable!.id, at, this.#index / Math.max(1, this.#sentences.length - 1));
     }
     this.#render();
+  }
+
+  /** Reprend l'écoute de ce document là où elle en est, s'il n'a pas changé entre-temps. */
+  #follow({ index, count, moment, status }: FromEngine): boolean {
+    if (count === this.#sentences.length && this.#sentences[index]?.start === moment?.at && moment?.lang === this.#lang) {
+      this.#active = true;
+      this.#engine.send({ type: 'rate', rate: this.#settings.rate });
+      this.#engine.send({ type: 'voice', voice: this.#settings.voices[this.#lang] });
+      return true;
+    }
+    // Un réglage a changé ses phrases ou sa langue.
+    if (isRunning(status)) this.#start(sentenceAt(this.#sentences, moment!.at));
+    return false;
   }
 
   /** Le moteur s'occupe d'un autre document, ou s'est arrêté : on garde la position. */
@@ -251,10 +285,10 @@ export class ReadingControls {
     this.#fillTrack(this.#index);
     const sentence = this.#sentences[this.#index];
     if (sentence && this.#readable) {
-      const time = duration((this.#remaining[this.#index] ?? 0) / CHARS_PER_SECOND / this.#settings.rate);
-      const place = this.#readable.surface.placeOf(sentence);
-      this.say(ended ? 'Lecture terminée' : started ? `${place}, encore ${time}` : `${time} d’écoute`);
-      track.setAttribute('aria-valuetext', place);
+      const moment = this.#timeline.at(this.#index);
+      const { rate } = this.#settings;
+      this.say(ended ? 'Lecture terminée' : started ? whereIs(moment, rate) : `${duration(moment.left / rate)} d’écoute`);
+      track.setAttribute('aria-valuetext', moment.place);
     }
     const key = this.#active && !ended ? this.#index : -1;
     if (key !== this.#shown) {
@@ -298,7 +332,7 @@ export class ReadingControls {
     track.onchange = () => this.#jump(Number(track.value));
     track.oninput = () => {
       this.#fillTrack(Number(track.value));
-      this.say(`Aller à : ${this.#readable!.surface.placeOf(this.#sentences[Number(track.value)]!)}`);
+      this.say(`Aller à : ${this.#timeline.at(Number(track.value)).place}`);
     };
     $('suivre').onclick = () => {
       const sentence = this.#sentences[this.#index];
@@ -347,13 +381,17 @@ export class ReadingControls {
       const offset = this.#readable.surface.offsetAt(event.clientX, event.clientY);
       if (offset !== null) this.#start(sentenceAt(this.#sentences, offset));
     });
-    // Dans l'application, un fichier déposé sur la page s'ouvre à la place du document.
-    if (platform.openFile) {
+    // Dans l'application, un fichier déposé sur la page rejoint la bibliothèque, puis s'ouvre.
+    if (platform.oneWindow) {
       addEventListener('dragover', (event) => event.preventDefault());
-      addEventListener('drop', (event) => {
+      addEventListener('drop', async (event) => {
         event.preventDefault();
-        const file = event.dataTransfer?.files[0];
-        if (file) platform.openFile!(file);
+        // À lire tout de suite : la liste se vide à la fin de l'événement.
+        const files = [...(event.dataTransfer?.files ?? [])];
+        const { addFiles, pageOf } = await import('../library/add');
+        const { added, refused } = await addFiles(files);
+        if (added[0]) location.assign(pageOf(added[0]));
+        else this.notify(refused);
       });
     }
     for (const type of ['wheel', 'touchmove'] as const) {
@@ -397,11 +435,4 @@ export class ReadingControls {
     const range = selection.getRangeAt(0);
     return this.#readable.surface.offsetOf(range.startContainer, range.startOffset);
   }
-}
-
-export function duration(seconds: number): string {
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 1) return 'moins d’une minute';
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
 }

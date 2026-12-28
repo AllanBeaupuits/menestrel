@@ -1,8 +1,12 @@
 import { platform } from '#plateforme';
 import type { EngineLink } from '../plateforme/types';
-import type { FromEngine, ToEngine } from './protocol';
+import { rememberPosition } from '../reading/positions';
+import type { FromEngine, Load, ToEngine } from './protocol';
 
-/** Le fil entre une page et le moteur vocal. Se rouvre tout seul si le moteur s'est arrêté. */
+/**
+ * Le fil entre une page et le moteur vocal. Se rouvre tout seul si le moteur s'est arrêté, et
+ * garde la position de ce qui s'écoute, même si la page montre autre chose.
+ */
 export class EngineClient {
   #link: EngineLink | null = null;
   /** Commandes données pendant que le moteur démarre : elles partiront après le document. */
@@ -14,7 +18,7 @@ export class EngineClient {
     return this.#link !== null || this.#waiting !== null;
   }
 
-  async load(message: Extract<ToEngine, { type: 'load' }>): Promise<void> {
+  async load(message: Load): Promise<void> {
     if (this.#link) return this.#link.send(message);
     // Un second document demandé pendant le démarrage remplace le premier.
     const starting = this.#waiting !== null;
@@ -22,20 +26,40 @@ export class EngineClient {
     if (starting) return;
     try {
       const link = await platform.connectEngine();
-      link.onMessage((state) => this.onState(state));
-      link.onClose(() => {
-        this.#link = null;
-        this.onLost();
-      });
-      this.#link = link;
+      this.#use(link);
       for (const waiting of this.#waiting) link.send(waiting);
     } finally {
       this.#waiting = null;
     }
   }
 
-  send(message: Exclude<ToEngine, { type: 'load' }>): void {
+  /** Suit l'écoute lancée par une autre page, s'il y en a une. Se termine une fois son état reçu. */
+  async join(): Promise<void> {
+    const link = await platform.joinEngine?.();
+    if (!link || this.connected) return;
+    await new Promise<void>((answered) => {
+      this.#use(link, answered);
+      link.send({ type: 'join' });
+    });
+  }
+
+  send(message: Exclude<ToEngine, Load>): void {
     if (this.#link) this.#link.send(message);
     else this.#waiting?.push(message);
+  }
+
+  #use(link: EngineLink, answered?: () => void): void {
+    this.#link = link;
+    link.onMessage((state) => {
+      const { doc, status, moment } = state;
+      if (moment && status !== 'error' && status !== 'released') void rememberPosition(doc, moment, status === 'ended');
+      this.onState(state);
+      answered?.();
+    });
+    link.onClose(() => {
+      this.#link = null;
+      this.onLost();
+      answered?.();
+    });
   }
 }

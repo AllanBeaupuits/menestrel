@@ -5,7 +5,7 @@
   --droite: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
 }
 body > header { height: 54px; padding: 0 calc(var(--droite) + 12px) 0 calc(var(--gauche) + 12px); app-region: drag; }
-body > header :is(a, button, label) { app-region: no-drag; }
+body > header :is(a, button, label, input) { app-region: no-drag; }
 body > header .icone { width: 34px; height: 34px; padding: 7px; }
 
 .retour { display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 11px 0 5px; border-radius: 6px; color: inherit; text-decoration: none; white-space: nowrap; }
@@ -15,9 +15,118 @@ body > header .icone { width: 34px; height: 34px; padding: 7px; }
 .pdf > header { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
 .pdf h1 { text-align: center; }
 
-/* La bibliothèque : le titre rejoint la barre. */
-.bibliotheque > header { position: sticky; top: 0; z-index: 2; max-width: none; margin: 0 0 32px; border-bottom: 1px solid var(--trait); background: var(--barre); }
-.bibliotheque h1 { margin: 0; padding: 0 0 0 6px; background: none; color: inherit; font-size: 14px; letter-spacing: 0; }
+/* Les boutons pleins, dans la bibliothèque. */
+.bibliotheque .fort { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 20px; border: 0; border-radius: 8px; background: var(--encre); color: var(--barre); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.bibliotheque .fort:hover { background: light-dark(#2c3d61, #fff); }
+.bibliotheque svg { display: block; flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.bibliotheque .plein { fill: currentColor; }
+.bibliotheque .icone { border-color: transparent; border-radius: 7px; background: none; }
+.bibliotheque .icone:hover { background: var(--survol); }
+.bibliotheque mark { padding: 2px 5px 3px; border-radius: 3px 7px 5px 4px; background: #ffe271; color: #1d2a44; box-decoration-break: clone; }
+
+/* La bibliothèque : le titre, les filtres et la recherche partagent la barre. */
+.bibliotheque { display: flex; flex-direction: column; }
+.bibliotheque > header { position: sticky; top: 0; z-index: 2; flex: none; gap: 12px; width: 100%; max-width: none; margin: 0; border-bottom: 1px solid var(--trait); background: var(--barre); }
+.bibliotheque h1 { flex: 1 1 0; margin: 0; padding: 0 0 0 6px; overflow: hidden; background: none; color: inherit; font-size: 14px; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
+#vues { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--survol); }
+#vues button { height: 28px; padding: 0 14px; border: 0; border-radius: 6px; background: none; font-weight: 600; }
+#vues [aria-pressed=true] { background: light-dark(#fff, #171c27); }
+.bibliotheque .fin { display: flex; flex: 1 1 0; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.fin .fort { height: 34px; padding: 0 14px 0 9px; font-size: 14px; }
+#recherche { display: flex; flex: 0 1 210px; align-items: center; gap: 6px; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--trait); border-radius: 8px; background: light-dark(#fff, #171c27); color: var(--discret); }
+#recherche:focus-within { outline: 2px solid light-dark(#2f5bd8, #9db8ff); outline-offset: 1px; }
+#recherche svg { width: 18px; height: 18px; }
+#mots { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--encre); }
+#mots::placeholder { color: var(--discret); }
+.vide :is(#vues, #recherche, .fin .choisir) { display: none; }
+.bibliotheque #avis { width: 100%; max-width: 1240px; margin: 24px auto 0; padding: 0 44px; }
+@media (max-width: 860px) {
+  .bibliotheque h1 { position: absolute; opacity: 0; }
+  .bibliotheque .fin { flex-grow: 3; }
+}
+
+.bibliotheque main { flex: 1; width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 44px 56px; }
+.bibliotheque.ecoute main { padding-bottom: 130px; }
+.occupe main { opacity: 0.5; pointer-events: none; }
+.depose main { outline: 2px dashed var(--discret); outline-offset: -12px; border-radius: 24px; }
+#rien { margin: 0; padding: 72px 0; color: var(--discret); font-size: 15px; text-align: center; }
+
+/* Les couvertures gardent leur forme, posées sur une même ligne. */
+#livres { grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); gap: 36px 34px; max-width: none; margin: 0; padding: 36px 0 0; }
+.bibliotheque .couverture { display: flex; align-items: flex-end; aspect-ratio: auto; margin: 0; overflow: visible; border-radius: 0; background: none; box-shadow: none; }
+.couverture :is(img, b) { border-radius: 2px 4px 4px 2px; box-shadow: 0 0 0 1px rgb(23 28 39 / 0.08), 0 2px 4px rgb(23 28 39 / 0.18), 0 8px 18px rgb(23 28 39 / 0.14); }
+.bibliotheque .couverture img { width: auto; max-width: 100%; height: auto; max-height: 100%; }
+.couverture b { display: grid; place-items: center; width: 100%; max-width: 164px; aspect-ratio: 2 / 3; background: #1d2a44; }
+.bibliotheque article .couverture { height: 246px; margin-bottom: 12px; }
+article a:hover .couverture { box-shadow: none; }
+article a:hover .couverture :is(img, b) { box-shadow: 0 0 0 3px var(--surligneur); }
+
+/* « Reprendre » : la phrase où l'on s'est arrêté, telle qu'on la retrouvera. */
+#reprendre { display: flex; flex-wrap: wrap; align-items: center; gap: 28px 48px; padding: 44px 0 40px; border-bottom: 1px solid var(--trait); }
+#reprendre > .couverture { width: 176px; max-height: 264px; color: inherit; text-decoration: none; }
+#reprendre > .couverture img { max-height: 264px; }
+#reprendre > div { flex: 1 1 380px; min-width: 0; }
+#reprendre p { margin: 0; }
+#reprendre .phrase { font: 25px/1.56 Charter, Georgia, Cambria, serif; text-wrap: pretty; overflow-wrap: anywhere; }
+#reprendre .phrase mark { margin-left: -5px; }
+#reprendre :is(.phrase span, .ou) { color: var(--discret); }
+#reprendre .suite { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 26px; }
+#reprendre .suite p { flex: 0 1 auto; min-width: 0; line-height: 1.45; }
+#reprendre .fort { padding-left: 14px; }
+#reprendre .titre { display: inline; font-weight: 600; }
+#reprendre .auteur { color: inherit; white-space: normal; }
+#reprendre .ou { display: block; font-variant-numeric: tabular-nums; }
+#reprendre:hover .retirer { opacity: 1; }
+
+/* La barre qui suit l'écoute. */
+#ecoute { position: fixed; inset: auto 0 0; z-index: 3; display: flex; align-items: center; gap: 4px; min-height: 92px; padding: 12px 18px 12px 22px; background: var(--barre); box-shadow: 0 -6px 24px rgb(23 28 39 / 0.12); }
+#ecoute .avancee { position: absolute; inset: 0 0 auto; margin: 0; }
+#ecoute .couverture { width: 42px; height: 63px; }
+#ecoute .couverture b { padding: 3px; overflow: hidden; font-size: 6px; }
+#ecoute .phrase { flex: 1; min-width: 0; margin: 0 18px; }
+#ecoute p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ecoute .ou { margin-bottom: 5px; color: var(--discret); font-variant-numeric: tabular-nums; }
+#ecoute .ou b { color: var(--encre); font-weight: 600; }
+#ecoute .ou + p { font: 16px/1.5 Charter, Georgia, Cambria, serif; }
+#ecoute .icone { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+#ecoute .icone svg { width: 22px; height: 22px; }
+#lire.fort { width: 46px; height: 46px; padding: 0; border-radius: 50%; }
+#lire .arret, .joue #lire .lecture { display: none; }
+.joue #lire .arret { display: block; }
+#ecoute .revenir { display: flex; align-items: center; height: 40px; margin-left: 14px; padding: 0 14px; border: 1px solid var(--trait); border-radius: 8px; color: inherit; font-weight: 600; text-decoration: none; white-space: nowrap; }
+#ecoute .revenir:hover { background: var(--survol); }
+
+/* Rien encore dans la bibliothèque. */
+.vide main { display: flex; max-width: none; padding: 40px 44px 44px; }
+#vide { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; border: 1.5px dashed var(--discret); border-radius: 14px; text-align: center; }
+.vide.depose main { outline: none; }
+.vide.depose #vide { background: var(--survol); }
+#vide h2 { margin: 34px 0 8px; font-size: 26px; letter-spacing: -0.01em; }
+#vide p { max-width: 32em; margin: 0 0 24px; color: var(--discret); font-size: 15px; line-height: 1.55; }
+#vide .fort + p { margin: 20px 0 0; font-size: 14px; }
+#vide .image { display: flex; align-items: flex-end; height: 170px; }
+#vide .image span { width: 118px; height: 160px; padding: 20px 16px; background: #fff; box-shadow: 0 0 0 1px rgb(23 28 39 / 0.1), 0 8px 18px rgb(23 28 39 / 0.12); transform: rotate(-5deg); }
+#vide i { display: block; width: 78px; height: 4px; margin-bottom: 9px; background: #aab2c0; }
+#vide i:nth-child(3n + 2) { width: 86px; }
+#vide i:nth-child(3n) { width: 66px; }
+#vide i:nth-child(4) { width: 86px; height: 13px; margin: 0 0 8px -3px; border-radius: 3px 5px 4px 3px; background: #ffe271; }
+#vide svg { width: 116px; height: 164px; margin-left: -18px; stroke: none; transform: rotate(4deg); }
+
+/* Les réglages : la même barre, et leurs rubriques à gauche. */
+.reglages { display: grid; grid-template-columns: 1fr minmax(0, 170px) minmax(0, 640px) 1fr; column-gap: 32px; }
+.reglages > header { position: sticky; top: 0; z-index: 2; grid-column: 1 / -1; display: flex; align-items: center; border-bottom: 1px solid var(--trait); background: var(--barre); font-size: 14px; }
+.reglages > header svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.reglages nav { position: sticky; top: 98px; grid-column: 2; display: flex; flex-direction: column; gap: 2px; align-self: start; margin-top: 104px; font-size: 14px; }
+.reglages nav a { padding: 9px 11px; border-radius: 7px; color: inherit; text-decoration: none; }
+.reglages nav a:hover { background: var(--survol); }
+.reglages main { grid-column: 3; width: 100%; margin: 0; padding: 44px 0 80px; }
+.reglages h1 { margin-left: 0; padding: 0; background: none; color: inherit; }
+.reglages section { scroll-margin-top: 54px; }
+@media (max-width: 760px) {
+  .reglages { grid-template-columns: 1fr minmax(0, 640px) 1fr; }
+  .reglages nav { display: none; }
+  .reglages main { grid-column: 2; }
+}
 
 /* La fenêtre est large : le nom de la voix tient en entier. */
 footer select { max-width: 180px; }

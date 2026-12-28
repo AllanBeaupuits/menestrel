@@ -18,7 +18,7 @@ export function setMenu({ choose, showLibrary, showSettings, toggle }: Actions):
     {
       label: 'Fichier',
       submenu: [
-        { label: 'Ouvrir…', accelerator: 'CmdOrCtrl+O', click: choose },
+        { label: 'Ajouter un document…', accelerator: 'CmdOrCtrl+O', click: choose },
         { label: 'Bibliothèque', accelerator: 'CmdOrCtrl+L', click: showLibrary },
         LINE,
         ...(mac ? [{ label: 'Fermer la fenêtre', role: 'close' as const }] : [settings, LINE, { label: 'Quitter', role: 'quit' as const }]),

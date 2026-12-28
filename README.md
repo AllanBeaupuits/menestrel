@@ -50,13 +50,15 @@ surligne la phrase en cours         ←  l'enchaîne et dit où il en est
 ```
 
 - `src/plateforme` contient tout ce qui dépend de Chrome, ou d'Electron pour l'application Ménestrel. `mime.ts` y reçoit les PDF grâce à [`chrome.mimeHandler`](https://developer.chrome.com/docs/extensions/reference/api/mimeHandler).
-- `src/book/epub.ts` ouvre l'archive d'un EPUB et lit son ordre de lecture et son sommaire. `render.ts` en recopie les pages sans scripts ni mise en page de l'éditeur, `library.ts` garde les livres.
+- `src/book/epub.ts` ouvre l'archive d'un EPUB et lit son ordre de lecture et son sommaire. `render.ts` en recopie les pages sans scripts ni mise en page de l'éditeur.
+- `src/library/library.ts` garde les livres, et les PDF dans Ménestrel. `desk.ts` tient ce qui n'existe que dans Ménestrel : la reprise, la recherche et la barre d'écoute.
 - `src/reading/controls.ts` tient les commandes d'écoute, les mêmes pour les PDF et les livres.
 - `src/text/layout.ts` reconstruit un texte continu à partir des morceaux positionnés du PDF, et garde le lien entre chaque caractère et sa place sur la page. C'est là que se règlent les colonnes, notes et en-têtes.
 - `src/text/sentences.ts` découpe en phrases et prépare chacune pour la voix.
 - `src/text/asides.ts` décide quelles parenthèses sauter, et lit les autres comme des incises.
 - `src/text/pronounce.ts` écrit en toutes lettres unités, abréviations, fractions et écriture inclusive.
 - `src/engine/player.ts` prépare quatre phrases d'avance et les enchaîne.
+- `src/shared/timeline.ts` dit où en est l'écoute : la phrase, le chapitre, le temps restant.
 - `src/shared/models.ts` installe et conserve les fichiers de la voix.
 
 Le moteur vit dans un document invisible partagé : un seul modèle en mémoire quel que soit le nombre d'onglets. Il se ferme quand plus aucun document n'est écouté.

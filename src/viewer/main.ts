@@ -1,5 +1,6 @@
 import { platform } from '#plateforme';
 import 'pdfjs-dist/web/pdf_viewer.css';
+import { openItem, positionId } from '../library/library';
 import { $, ReadingControls } from '../reading/controls';
 import { extractPages } from '../text/extract';
 import { buildDocument } from '../text/layout';
@@ -12,15 +13,17 @@ const controls = await ReadingControls.create(container, '.textLayer span');
 
 // ---------------------------------------------------------------- Ouverture
 
+let fileName = '';
 try {
-  const { name, data } = await platform.openedFile();
-  document.title = name;
-  $('titre').textContent = name;
-  $('titre').title = name;
+  const { title, name, data, id } = await opened();
+  fileName = name;
+  document.title = title;
+  $('titre').textContent = title;
+  $('titre').title = title;
   await view.open(data, askPassword);
   $('total').textContent = String(view.pdf.numPages);
   container.focus();
-  void prepareText(name);
+  void prepareText(title, id);
 } catch (error) {
   console.error(error);
   if (platform.chromeViewer) platform.chromeViewer.open();
@@ -31,7 +34,20 @@ try {
   }
 }
 
-async function prepareText(title: string): Promise<void> {
+/** Le PDF que Chrome confie à l'extension ou, dans l'application, un PDF de la bibliothèque. */
+async function opened() {
+  const id = new URLSearchParams(location.search).get('id');
+  if (id) {
+    const found = await openItem(id);
+    if (!found) throw new Error('Ce PDF n’est plus dans ta bibliothèque.');
+    const { item, bytes } = found;
+    return { title: item.title, name: `${item.title}.pdf`, data: bytes, id: positionId(item) };
+  }
+  const { name, data } = (await platform.openedFile())!;
+  return { title: name, name, data };
+}
+
+async function prepareText(title: string, id = view.pdf.fingerprints[0] ?? title): Promise<void> {
   const total = view.pdf.numPages;
   const pages = await extractPages(view.pdf, (done) => {
     if (total > 40) controls.say(`Lecture du texte, page ${done} sur ${total}`);
@@ -41,7 +57,7 @@ async function prepareText(title: string): Promise<void> {
   // Une police sans table de caractères donne du charabia : autant prévenir.
   const unreadable = doc.text.match(/[\u0000-\u0008\u000E-\u001F\uE000-\uF8FF\uFFFD]/g)?.length ?? 0;
   const found = await controls.open({
-    id: view.pdf.fingerprints[0] ?? title,
+    id,
     title,
     name: 'Ce PDF',
     surface: marker,
@@ -96,7 +112,7 @@ function openNative(): void {
 $('telecharger').onclick = download;
 async function download(): Promise<void> {
   const url = URL.createObjectURL(new Blob([await view.bytes()], { type: 'application/octet-stream' }));
-  Object.assign(document.createElement('a'), { href: url, download: $('titre').textContent }).click();
+  Object.assign(document.createElement('a'), { href: url, download: fileName }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 

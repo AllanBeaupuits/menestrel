@@ -1,9 +1,6 @@
-import { platform } from '#plateforme';
 import * as pdfjs from 'pdfjs-dist';
 import { EventBus, LinkTarget, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
-
-const vendor = (path: string) => platform.asset(`vendor/pdfjs/${path}`);
-pdfjs.GlobalWorkerOptions.workerSrc = vendor('pdf.worker.min.mjs');
+import { loadPdf } from './document';
 
 export type AskPassword = (wrong: boolean) => Promise<string>;
 
@@ -30,14 +27,7 @@ export class PdfView {
   }
 
   async open(data: ArrayBuffer | Uint8Array, askPassword: AskPassword): Promise<void> {
-    const task = pdfjs.getDocument({
-      data,
-      cMapUrl: vendor('cmaps/'),
-      cMapPacked: true,
-      standardFontDataUrl: vendor('standard_fonts/'),
-      wasmUrl: vendor('wasm/'),
-      iccUrl: vendor('iccs/'),
-    });
+    const task = loadPdf(data);
     task.onPassword = (submit: (password: string) => void, reason: number) => {
       void askPassword(reason === pdfjs.PasswordResponses.INCORRECT_PASSWORD).then(submit);
     };

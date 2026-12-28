@@ -45,11 +45,14 @@ const builds = [
       lecteur: 'src/viewer/main.ts',
       moteur: 'src/engine/main.ts',
       reglages: 'src/options/main.ts',
-      livres: 'src/book/library-page.ts',
+      livres: 'src/library/page.ts',
       livre: 'src/book/main.ts',
     },
     outdir: pages,
     format: 'esm',
+    // Ce que plusieurs pages partagent, comme pdf.js, n'est écrit qu'une fois.
+    splitting: true,
+    chunkNames: 'commun/[name]-[hash]',
     target: app ? 'chrome156' : 'chrome151',
     // Choisit la version de #plateforme, dans package.json.
     conditions: [target],

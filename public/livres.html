@@ -15,31 +15,71 @@
   <script type="module" src="livres.js"></script>
 </head>
 <body class="bibliotheque">
+  <!-- extension -->
   <header>
-    <!-- extension -->
     <h1>Mes livres</h1>
     <button id="reglages">Réglages</button>
-    <!-- fin -->
-    <!-- application -->
-    <h1>Ma bibliothèque</h1>
-    <button id="reglages">Réglages</button>
-    <!-- fin -->
   </header>
   <p id="avis" role="alert" hidden></p>
   <main id="livres">
     <label id="ajout">
-      <!-- extension -->
       <input id="fichiers" type="file" accept=".epub,application/epub+zip" multiple>
       <b>Ajouter un livre</b>
       <span>Choisis un EPUB, ou glisse-le n’importe où sur cette page.</span>
-      <!-- fin -->
-      <!-- application -->
-      <input id="fichiers" type="file" accept=".pdf,.epub" multiple>
-      <b>Ouvrir un document</b>
-      <span>Choisis un PDF ou un livre EPUB, ou glisse-le n’importe où sur cette page.</span>
-      <!-- fin -->
     </label>
   </main>
+  <!-- fin -->
+  <!-- application -->
+  <header>
+    <h1>Ma bibliothèque</h1>
+    <div id="vues" role="group" aria-label="Afficher">
+      <button data-vue="tout">Tout</button>
+      <button data-vue="livre">Livres</button>
+      <button data-vue="pdf">PDF</button>
+    </div>
+    <div class="fin">
+      <label id="recherche"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="4.5"/><path d="m12.5 12.5 3.5 3.5"/></svg><input type="search" id="mots" placeholder="Rechercher" aria-label="Rechercher dans ma bibliothèque"></label>
+      <button class="icone" id="reglages" title="Réglages" aria-label="Réglages"><svg viewBox="0 0 20 20"><path d="M3.5 6.5h7m4 0h2m-13 7h2m4 0h7"/><circle cx="12.5" cy="6.5" r="2"/><circle cx="7.5" cy="13.5" r="2"/></svg></button>
+      <button class="fort choisir"><svg viewBox="0 0 20 20"><path d="M5 10h10M10 5v10"/></svg>Ajouter</button>
+    </div>
+  </header>
+  <input id="fichiers" type="file" accept=".pdf,.epub" multiple hidden>
+  <p id="avis" role="alert" hidden></p>
+  <main>
+    <section id="reprendre" aria-label="Reprendre" hidden>
+      <a class="couverture" tabindex="-1" aria-hidden="true"></a>
+      <div>
+        <p class="phrase"><mark></mark> <span></span></p>
+        <div class="suite">
+          <a class="fort"><svg viewBox="0 0 20 20"><path class="plein" d="M7 4.5v11l9-5.5z"/></svg>Reprendre l’écoute</a>
+          <p><b class="titre"></b><span class="auteur"></span><span class="ou"></span></p>
+          <button class="retirer">Retirer</button>
+        </div>
+      </div>
+    </section>
+    <section id="livres" aria-label="Tous les documents"></section>
+    <p id="rien" role="status" hidden></p>
+    <section id="vide" hidden>
+      <div class="image" aria-hidden="true">
+        <span><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <svg viewBox="0 0 120 170"><path d="M0 6a6 6 0 0 1 6-6h104a6 6 0 0 1 6 6v158H6a6 6 0 0 1-6-6z" fill="#1d2a44"/><path d="M12 0v164" stroke="#3a4a6c" stroke-width="2"/><path d="M30 34h66v7H30zm0 16h44v7H30z" fill="#ffd83d"/></svg>
+      </div>
+      <h2>Dépose un PDF ou un livre ici</h2>
+      <p>Ménestrel en garde une copie et retient où tu t’arrêtes. Le fichier d’origine ne bouge pas.</p>
+      <button class="fort choisir">Choisir un fichier</button>
+      <p>PDF et EPUB. Les livres protégés par un verrou numérique (DRM) ne s’ouvrent pas.</p>
+    </section>
+  </main>
+  <aside id="ecoute" aria-label="En cours d’écoute" hidden>
+    <span class="avancee"><i></i></span>
+    <span class="couverture"></span>
+    <div class="phrase"><p class="ou"></p><p><mark></mark></p></div>
+    <button class="icone" id="precedente" title="Phrase précédente" aria-label="Phrase précédente"><svg viewBox="0 0 20 20"><path d="M15 5.5v9L8 10z" class="plein"/><path d="M5.5 5.5v9"/></svg></button>
+    <button class="fort" id="lire"><svg viewBox="0 0 20 20"><path class="plein lecture" d="M7 4.5v11l9-5.5z"/><path class="plein arret" d="M6 4.5h3v11H6zm5 0h3v11h-3z"/></svg></button>
+    <button class="icone" id="suivante" title="Phrase suivante" aria-label="Phrase suivante"><svg viewBox="0 0 20 20"><path d="M5 5.5v9l7-4.5z" class="plein"/><path d="M14.5 5.5v9"/></svg></button>
+    <a class="revenir"></a>
+  </aside>
+  <!-- fin -->
   <template id="modele">
     <article>
       <a><span class="couverture"></span><span class="titre"></span><span class="auteur"></span></a>

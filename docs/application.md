@@ -34,6 +34,10 @@ src/
     chrome.ts         la version de l'extension
     application.ts    la version de l'application
     pont.ts           les actions que les pages peuvent demander à l'ordinateur
+  library/
+    library.ts        les documents gardés, leurs couvertures
+    page.ts           la page de la bibliothèque
+    desk.ts           ce que l'application y ajoute : reprise, recherche, barre d'écoute
   viewer, book, reading, text, engine, shared    code commun
 app/
   principal.ts        fenêtres, fichiers, moteur vocal caché
@@ -102,15 +106,19 @@ Restent à vérifier à la main : le son, la voix française, l'installation et 
 
 À savoir pour la suite : sur Mac, un accent dans le nom du programme empêche Electron de démarrer. Le programme s'appelle donc `Menestrel`, et `app/noms-mac` donne au système le nom à afficher.
 
-### 3. La bibliothèque
+### 3. La bibliothèque (faite)
 
 - Ranger les PDF avec les livres : `library.ts` accepte les deux, et reprend les livres déjà présents.
 - Dessiner la première page d'un PDF comme couverture.
 - « Reprendre » : enregistrer avec la position la phrase lue, le chapitre et le temps restant.
 - Filtres Tout, Livres et PDF, recherche par titre et auteur.
-- Garder le document ouvert en revenant à la bibliothèque, avec la barre d'écoute en bas. Les réglages rejoignent alors la fenêtre principale : dans le prototype, ils ont la leur.
+- Continuer l'écoute en revenant à la bibliothèque, avec la barre d'écoute en bas. Les réglages rejoignent la fenêtre principale.
 
 **Terminé quand** l'application, fermée puis rouverte, propose la bonne phrase et reprend la lecture à cet endroit.
+
+Le document ne reste pas ouvert : c'est le moteur vocal qui continue. Il garde le texte des phrases et les chapitres, et chaque page qui s'affiche se raccroche à lui. Le mini-lecteur de l'étape 4 fera de même. Revenir à un PDF de 900 pages prend deux à trois secondes, sans couper la voix.
+
+Une seule écoute à la fois : ouvrir un autre document met la précédente en pause.
 
 ### 4. À sa place sur l'ordinateur
 
@@ -124,7 +132,7 @@ Restent à vérifier à la main : le son, la voix française, l'installation et 
 
 ### 5. La première version publique
 
-- Écran de premier lancement, bibliothèque vide, messages d'erreur.
+- Écran de premier lancement, qui installe la voix française.
 - Guide illustré pour ouvrir l'application malgré l'avertissement de Mac et de Windows.
 - Annonce d'une nouvelle version, avec un bouton pour la télécharger. L'installation automatique demande une signature sur Mac.
 - Installateurs ajoutés à la même Release que l'extension, avec le même numéro de version.

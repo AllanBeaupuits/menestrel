@@ -34,10 +34,15 @@ export interface Platform {
   openSettings(): void;
   openLink(url: string): void;
 
-  /** Le fichier que la page doit montrer. */
-  openedFile(): Promise<OpenedFile>;
-  /** Montre un fichier déposé ou choisi. Dans l'extension, Chrome s'en charge. */
-  openFile?(file: File): void;
+  /**
+   * Toutes les pages se succèdent dans une même fenêtre : c'est l'application. La bibliothèque y
+   * range aussi les PDF, et l'écoute continue d'une page à l'autre. Dans l'extension, chaque
+   * document a son onglet, et s'arrête avec lui.
+   */
+  oneWindow: boolean;
+
+  /** Le PDF que Chrome confie à la page ou, dans l'application, le fichier choisi par le menu. */
+  openedFile(): Promise<OpenedFile | null>;
   /** Le lecteur de PDF que l'extension remplace. */
   chromeViewer?: {
     open(): void;
@@ -47,6 +52,8 @@ export interface Platform {
 
   /** Côté page : démarre le moteur vocal au besoin, et s'y relie. */
   connectEngine(): Promise<EngineLink>;
+  /** Dans l'application : s'y relie seulement s'il tourne déjà. */
+  joinEngine?(): Promise<EngineLink | null>;
   /** Côté moteur : une page vient de se relier. */
   onPage(run: (link: PageLink) => void): void;
   /** « Écouter ou mettre en pause », demandé hors de la page. Le moteur répond s'il s'en charge. */

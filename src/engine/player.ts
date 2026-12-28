@@ -1,5 +1,6 @@
-import type { FromEngine, Lang, Status, Utterance } from '../shared/protocol';
+import type { FromEngine, Load, Status } from '../shared/protocol';
 import { MissingVoiceError } from '../shared/models';
+import { Timeline } from '../shared/timeline';
 import { toWav, trimSilence } from './audio';
 import type { VoiceModel } from './voice';
 
@@ -22,23 +23,38 @@ export class Player {
   #wanted = false;
   #busy: Promise<unknown> = Promise.resolve();
   #message: string | undefined;
+  #voice: string;
+  #rate: number;
+  readonly #timeline: Timeline | undefined;
 
   constructor(
-    readonly doc: string,
-    readonly title: string,
-    private readonly lang: Lang,
-    private voice: string,
-    private rate: number,
-    private readonly sentences: Utterance[],
-    index: number,
+    readonly script: Load,
     private readonly model: VoiceModel,
     private readonly emit: (state: FromEngine) => void,
   ) {
+    const { sentences, outline, lang, index } = script;
+    this.#voice = script.voice;
+    this.#rate = script.rate;
+    this.#timeline = outline && new Timeline(sentences, outline, lang);
     this.index = this.#clamp(index);
   }
 
   get playing(): boolean {
     return this.#wanted;
+  }
+
+  get state(): FromEngine {
+    const { speed } = this.model;
+    return {
+      doc: this.script.doc,
+      status: this.status,
+      index: this.index,
+      count: this.script.sentences.length,
+      ...(this.#timeline && { moment: this.#timeline.at(this.index) }),
+      // En pause ou en lecture, l'avancement d'un chargement n'a plus à s'afficher.
+      ...(this.#message && this.status !== 'paused' && this.status !== 'playing' && { message: this.#message }),
+      ...(speed && { speed }),
+    };
   }
 
   play(): void {
@@ -64,13 +80,13 @@ export class Player {
   }
 
   setRate(rate: number): void {
-    this.rate = rate;
+    this.#rate = rate;
     if (this.#audio) this.#audio.playbackRate = rate;
   }
 
   setVoice(voice: string): void {
-    if (voice === this.voice) return;
-    this.voice = voice;
+    if (voice === this.#voice) return;
+    this.#voice = voice;
     this.#drop(() => true);
     this.seek(this.index);
   }
@@ -93,7 +109,7 @@ export class Player {
       if (turn !== this.#turn) return;
       const audio = new Audio(clip.url);
       audio.preservesPitch = true;
-      audio.playbackRate = this.rate;
+      audio.playbackRate = this.#rate;
       audio.onended = () => turn === this.#turn && this.#next();
       this.#audio = audio;
       if (this.#wanted) this.#start(audio, turn);
@@ -106,7 +122,7 @@ export class Player {
   }
 
   #start(audio: HTMLAudioElement, turn: number): void {
-    audio.playbackRate = this.rate;
+    audio.playbackRate = this.#rate;
     audio.play().then(
       () => turn === this.#turn && this.#wanted && this.#set('playing'),
       (error) => turn === this.#turn && !isAbort(error) && this.#fail(error),
@@ -115,7 +131,7 @@ export class Player {
 
   #next(): void {
     this.#stopAudio();
-    if (this.index + 1 >= this.sentences.length) {
+    if (this.index + 1 >= this.script.sentences.length) {
       this.#wanted = false;
       return this.#set('ended');
     }
@@ -124,7 +140,7 @@ export class Player {
   }
 
   #lookAhead(): void {
-    for (let i = this.index + 1; i <= Math.min(this.index + AHEAD, this.sentences.length - 1); i++) {
+    for (let i = this.index + 1; i <= Math.min(this.index + AHEAD, this.script.sentences.length - 1); i++) {
       this.#prepare(i).catch(() => {});
     }
   }
@@ -133,10 +149,10 @@ export class Player {
     const known = this.#clips.get(index);
     if (known) return known.clip;
     const abort = new AbortController();
-    const { speech, pause } = this.sentences[index]!;
+    const { speech, pause } = this.script.sentences[index]!;
     const make = async (): Promise<Clip> => {
       abort.signal.throwIfAborted();
-      const { pcm, rate } = await this.model.speak(this.lang, speech, this.voice, abort.signal, (message) => {
+      const { pcm, rate } = await this.model.speak(this.script.lang, speech, this.#voice, abort.signal, (message) => {
         this.#message = message;
         if (this.#wanted) this.#set('loading');
       });
@@ -177,20 +193,11 @@ export class Player {
 
   #set(status: Status, extra: Partial<FromEngine> = {}): void {
     this.status = status;
-    const speed = this.model.speed;
-    this.emit({
-      doc: this.doc,
-      status,
-      index: this.index,
-      // En pause ou en lecture, l'avancement d'un chargement n'a plus à s'afficher.
-      ...(this.#message && status !== 'paused' && status !== 'playing' ? { message: this.#message } : {}),
-      ...(speed ? { speed } : {}),
-      ...extra,
-    });
+    this.emit({ ...this.state, ...extra });
   }
 
   #clamp(index: number): number {
-    return Math.max(0, Math.min(this.sentences.length - 1, index));
+    return Math.max(0, Math.min(this.script.sentences.length - 1, index));
   }
 }
 

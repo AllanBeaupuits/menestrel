@@ -1,6 +1,6 @@
 // Le seul passage entre les pages, qui n'ont accès à rien, et l'ordinateur.
 
-import { contextBridge, ipcRenderer, webUtils } from 'electron';
+import { contextBridge, ipcRenderer } from 'electron';
 import type { Bridge } from '../src/plateforme/pont';
 import type { Link } from '../src/plateforme/types';
 
@@ -14,7 +14,7 @@ const linkOf = <Sent, Received>(port: MessagePort): Link<Sent, Received> => ({
 
 const bridge: Bridge = {
   openedFile: () => ipcRenderer.invoke('fichier'),
-  openFile: (file) => ipcRenderer.send('ouvrir', webUtils.getPathForFile(file)),
+  engineRuns: () => ipcRenderer.invoke('moteur tourne'),
   connectEngine() {
     const { port1, port2 } = new MessageChannel();
     ipcRenderer.postMessage('moteur', null, [port2]);

@@ -1,13 +1,13 @@
-// Où reprendre chaque document : une position dans son texte, pour les 300 derniers écoutés.
+// Où reprendre chaque document, pour les 300 derniers écoutés.
 
 import { platform } from '#plateforme';
+import type { Moment } from '../shared/timeline';
 
 const KEEP = 300;
 
-export interface Position {
+/** Avant la version 0.3, seules la position et la part écoutée étaient gardées. */
+export interface Position extends Partial<Moment> {
   at: number;
-  /** Part déjà écoutée, entre 0 et 1. */
-  share?: number;
   /** Écouté jusqu'au bout : la prochaine écoute repart du début. */
   done?: boolean;
   when: number;
@@ -18,15 +18,10 @@ export async function allPositions(): Promise<Positions> {
   return (await platform.read<Positions>('positions')) ?? {};
 }
 
-export async function recallPosition(id: string): Promise<number | null> {
-  const position = (await allPositions())[id];
-  return position && !position.done ? position.at : null;
-}
-
-/** `null` : le document a été écouté jusqu'au bout. */
-export async function rememberPosition(id: string, at: number | null, share = 0): Promise<void> {
+export async function rememberPosition(id: string, moment: Moment, done: boolean): Promise<void> {
   const positions = await allPositions();
-  positions[id] = at === null ? { at: 0, share: 1, done: true, when: Date.now() } : { at, share, when: Date.now() };
+  const when = Date.now();
+  positions[id] = done ? { at: 0, share: 1, lang: moment.lang, done, when } : { ...moment, when };
   const recent = Object.entries(positions).sort((a, b) => b[1].when - a[1].when).slice(0, KEEP);
   await platform.write('positions', Object.fromEntries(recent));
 }

@@ -4,9 +4,10 @@
 import type { EngineLink, OpenedFile, PageLink } from './types';
 
 export interface Bridge {
-  /** Le contenu du fichier que la personne a choisi, ou null s'il a disparu. */
+  /** Le fichier que la personne vient de choisir par le menu, une seule fois. */
   openedFile(): Promise<OpenedFile | null>;
-  openFile(file: File): void;
+  engineRuns(): Promise<boolean>;
+  /** Démarre le moteur vocal au besoin. */
   connectEngine(): EngineLink;
   onPage(run: (link: PageLink) => void): void;
   onToggle(run: () => void): void;

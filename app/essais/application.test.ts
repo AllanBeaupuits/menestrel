@@ -48,8 +48,9 @@ async function launch(): Promise<void> {
   }
   console.log(`Affichée en ${Date.now() - start} ms.`);
   browser = await chromium.connectOverCDP(address);
+  browser.contexts()[0]!.setDefaultTimeout(20_000);
   browser.contexts()[0]!.on('weberror', (error) => problems.push(error.error().message));
-  reader = await page('livres.html');
+  reader = await vi.waitUntil(() => browser!.contexts()[0]!.pages().find((page) => page.url().includes('livres.html')), { timeout: 20_000 });
 }
 
 async function quit(): Promise<void> {
@@ -59,18 +60,17 @@ async function quit(): Promise<void> {
   await closed;
 }
 
-/** La fenêtre qui montre cette page, une fois ouverte. */
-async function page(name: string): Promise<Page> {
-  return vi.waitUntil(() => browser!.contexts()[0]!.pages().find((open) => open.url().includes(name)), { timeout: 20_000 });
+/** Dépose les fichiers sur la fenêtre. */
+async function drop(...names: string[]): Promise<void> {
+  const mouse = await reader.context().newCDPSession(reader);
+  const data = { items: [], files: names.map(inFolder), dragOperationsMask: 1 };
+  for (const type of ['dragEnter', 'dragOver', 'drop'] as const) await mouse.send('Input.dispatchDragEvent', { type, x: 300, y: 300, data });
 }
 
-/** Dépose le fichier sur la fenêtre. */
-async function openFile(name: string): Promise<void> {
-  const mouse = await reader.context().newCDPSession(reader);
-  const data = { items: [], files: [inFolder(name)], dragOperationsMask: 1 };
-  for (const type of ['dragEnter', 'dragOver', 'drop'] as const) await mouse.send('Input.dispatchDragEvent', { type, x: 300, y: 300, data });
-  await reader.waitForFunction(() => document.querySelector<HTMLButtonElement>('#lire')?.disabled === false);
-}
+/** Attend que le document affiché soit prêt à être écouté. */
+const ready = () => reader.waitForFunction(() => document.querySelector('#piste') && document.querySelector<HTMLButtonElement>('#lire')?.disabled === false);
+const playing = () => reader.waitForFunction(() => document.body.classList.contains('joue'), null, { timeout: 90_000 });
+const shown = () => reader.locator('article:visible .titre').allTextContents();
 
 const sentence = () => reader.inputValue('#piste');
 
@@ -97,16 +97,37 @@ it('isole les pages et ne leur donne accès à rien', async () => {
   expect(await reader.evaluate(() => fetch('https://example.com').then(() => 'passé', () => 'refusé'))).toBe('refusé');
 });
 
-it('ouvre un PDF', async () => {
-  await openFile('marées.pdf');
-  expect((await reader.textContent('#titre'))?.normalize()).toBe('marées.pdf');
-  expect(await reader.textContent('#total')).toBe('2');
-  expect(await reader.inputValue('#langue')).toBe('en');
-  await reader.click('.retour');
+it('range les PDF et les livres, et les retrouve', async () => {
+  await reader.waitForSelector('#vide:visible');
+  await drop('marées.pdf', 'livre.epub');
+  await reader.waitForSelector('article:nth-child(2)');
+  expect(await shown()).toEqual(['Around the Moon', 'marées']);
+  const pdf = reader.locator('article', { hasText: 'marées' });
+  expect(await pdf.locator('.auteur').textContent()).toBe('PDF, 2 pages');
+  expect(await pdf.locator('img').evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalHeight > image.naturalWidth))).toBe(true);
+
+  await reader.fill('#mots', 'MOON around');
+  expect(await shown()).toEqual(['Around the Moon']);
+  await reader.fill('#mots', 'marees');
+  expect(await shown()).toEqual(['marées']);
+  await reader.fill('#mots', '');
+  await reader.click('[data-vue=pdf]');
+  expect(await shown()).toEqual(['marées']);
+  await reader.click('[data-vue=tout]');
 });
 
-it('ouvre un livre et avance de deux phrases', async () => {
-  await openFile('livre.epub');
+it('ouvre un PDF', async () => {
+  await reader.click('article:has-text("marées")');
+  await ready();
+  expect(await reader.textContent('#titre')).toBe('marées');
+  expect(await reader.textContent('#total')).toBe('2');
+  expect(await reader.inputValue('#langue')).toBe('en');
+});
+
+it('ouvre un livre déposé sur un PDF, et avance de deux phrases', async () => {
+  await drop('livre.epub');
+  await reader.waitForURL(/livre\.html/);
+  await ready();
   expect(await reader.textContent('#titre')).toBe('Around the Moon');
   await reader.click('#suivante');
   await reader.click('#suivante');
@@ -116,27 +137,34 @@ it('ouvre un livre et avance de deux phrases', async () => {
 /** Hugging Face n'est pas joignable partout. Sur GitHub, il l'est, et cet essai compte. */
 const online = process.env.CI || (await fetch('https://huggingface.co', { method: 'HEAD' }).then((r) => r.ok, () => false));
 
-it.runIf(online)('lit avec la voix anglaise, et reprend au même endroit après un redémarrage', { timeout: 240_000 }, async () => {
+it.runIf(online)('lit avec la voix anglaise, d’une page à l’autre et après un redémarrage', { timeout: 240_000 }, async () => {
   await reader.click('#reglages');
-  const settings = await page('reglages.html');
-  const english = settings.locator('[data-langue=en]');
+  const english = reader.locator('[data-langue=en]');
   await english.locator('.installer').click();
   await english.locator('.essayer').click({ timeout: 180_000 });
   await english.locator('.mesure', { hasText: 'de voix par seconde' }).waitFor({ timeout: 90_000 });
   console.log(process.platform, process.arch, await english.locator('.mesure').textContent());
-  await settings.close();
+  await reader.click('#retour');
 
+  // L'écoute lancée dans le livre continue dans la bibliothèque.
+  await ready();
+  await reader.click('#suivante');
   await reader.click('#lire');
-  await reader.waitForFunction(() => document.body.classList.contains('joue') && Number(document.querySelector<HTMLInputElement>('#piste')?.value) >= 4, null, { timeout: 90_000 });
+  await playing();
+  await reader.click('.retour');
+  const phrase = reader.locator('#ecoute mark');
+  const first = await phrase.textContent({ timeout: 20_000 });
+  await expect.poll(() => phrase.textContent(), { timeout: 60_000 }).not.toBe(first);
   await reader.keyboard.press('Space');
-  await expect.poll(() => reader.textContent('#lire span')).toBe('Reprendre');
-  const stopped = await sentence();
+  await expect.poll(() => reader.getAttribute('#lire', 'aria-label')).toBe('Reprendre');
+  const stopped = await phrase.textContent();
 
   await quit();
   await launch();
-  await reader.click('article a');
-  await reader.waitForFunction(() => document.querySelector<HTMLButtonElement>('#lire')?.disabled === false);
-  expect(await sentence()).toBe(stopped);
+  expect(await reader.textContent('#reprendre mark')).toBe(stopped);
+  await reader.click('#reprendre .fort');
+  await playing();
+  expect(await reader.evaluate(() => [...(CSS.highlights.get('phrase') ?? [])].join('').trim())).toBe(stopped);
 });
 
 it('ne rencontre aucune erreur en chemin', () => expect(problems).toEqual([]));

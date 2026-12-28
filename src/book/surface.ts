@@ -54,6 +54,10 @@ export class BookSurface implements Surface {
     return this.#runs[lo]?.start ?? this.#length;
   }
 
+  get hasChapters(): boolean {
+    return this.#places.length > 0;
+  }
+
   placeAt(offset: number): Place | undefined {
     return this.#places.findLast((place) => place.start <= offset);
   }

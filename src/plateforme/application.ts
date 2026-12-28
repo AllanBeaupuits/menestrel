@@ -16,7 +16,6 @@ export const platform: Platform = {
     return kept === null ? undefined : (JSON.parse(kept) as T);
   },
   write: async (key, value) => localStorage.setItem(key, JSON.stringify(value)),
-  // Prévient des changements faits dans une autre fenêtre.
   onWrite: (key, run) => addEventListener('storage', (event) => void (event.key === key && run())),
 
   asset: (path) => new URL(`/${path}`, location.href).href,
@@ -25,20 +24,17 @@ export const platform: Platform = {
     const code = franc(text, sure ? {} : { only: ['fra', 'eng'] });
     return code === 'und' ? null : { language: Intl.getCanonicalLocales(code)[0]!, sure };
   },
-  // app/principal.ts reçoit ces demandes : les réglages ont leur fenêtre, un lien va au navigateur.
-  openSettings: () => void window.open('reglages.html'),
+  openSettings: () => location.assign('reglages.html'),
+  // app/principal.ts envoie les liens au navigateur.
   openLink: (url) => void window.open(url),
 
-  async openedFile() {
-    const file = await pont.openedFile();
-    if (!file) throw new Error('Ce fichier n’a pas pu être lu. Il a peut-être été déplacé.');
-    return file;
-  },
-  openFile: (file) => pont.openFile(file),
+  oneWindow: true,
+  openedFile: () => pont.openedFile(),
 
   connectEngine: async () => pont.connectEngine(),
+  joinEngine: async () => ((await pont.engineRuns()) ? pont.connectEngine() : null),
   onPage: (run) => pont.onPage(run),
-  // Une seule fenêtre de lecture : c'est toujours elle qui répond.
+  // La page affichée répond toujours : elle suit l'écoute en cours.
   onToggle: (to, run) => {
     if (to === 'viewer') pont.onToggle(() => void run());
   },

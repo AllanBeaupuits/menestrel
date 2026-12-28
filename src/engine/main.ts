@@ -9,6 +9,7 @@ let player: Player | null = null;
 /** La page que le lecteur sert en ce moment. */
 let owner: PageLink | null = null;
 const pages = new Set<PageLink>();
+const NOTHING: FromEngine = { doc: '', status: 'released', index: 0, count: 0 };
 let idle: ReturnType<typeof setTimeout> | undefined;
 
 platform.onPage((page) => {
@@ -18,9 +19,7 @@ platform.onPage((page) => {
     pages.delete(page);
     if (owner === page) {
       owner = null;
-      player?.dispose(false);
-      player = null;
-      media.playbackState = 'none';
+      if (!player?.script.stays) stop();
     }
     rest();
   });
@@ -33,23 +32,41 @@ function handle(page: PageLink, message: ToEngine): void {
     // sauf si c'est elle qui recommence.
     player?.dispose(page !== owner);
     owner = page;
-    const { doc, title, lang, voice, rate, sentences, index } = message;
-    player = new Player(doc, title, lang, voice, rate, sentences, index, model, (state) => {
-      send(page, state);
+    player = new Player(message, model, (state) => {
+      if (owner) send(owner, state);
       showMedia(state);
       rest();
     });
-    player.play();
-    return;
+    return player.play();
+  }
+  if (message.type === 'join') {
+    if (!player?.script.stays || player.status === 'error') return send(page, NOTHING);
+    owner = page;
+    return send(page, player.state);
   }
   if (page !== owner || !player) return;
   switch (message.type) {
     case 'play': return player.play();
     case 'pause': return player.pause();
+    case 'toggle': return toggle();
+    case 'stop':
+      stop();
+      return send(page, NOTHING);
     case 'seek': return player.seek(message.index);
     case 'rate': return player.setRate(message.rate);
     case 'voice': return player.setVoice(message.voice);
   }
+}
+
+function stop(): void {
+  player?.dispose(false);
+  player = null;
+  media.playbackState = 'none';
+}
+
+function toggle(): void {
+  if (player?.playing) player.pause();
+  else player?.play();
 }
 
 function send(page: PageLink, state: FromEngine): void {
@@ -57,8 +74,7 @@ function send(page: PageLink, state: FromEngine): void {
 }
 
 platform.onToggle('engine', () => {
-  if (player?.playing) player.pause();
-  else player?.play();
+  toggle();
   return Boolean(player);
 });
 
@@ -70,7 +86,8 @@ media.setActionHandler('previoustrack', () => player?.seek(player.index - 1));
 media.setActionHandler('nexttrack', () => player?.seek(player.index + 1));
 
 function showMedia({ status }: FromEngine): void {
-  if (player && media.metadata?.title !== player.title) media.metadata = new MediaMetadata({ title: player.title, artist: platform.name });
+  const title = player?.script.title;
+  if (title && media.metadata?.title !== title) media.metadata = new MediaMetadata({ title, artist: platform.name });
   media.playbackState = status === 'playing' ? 'playing' : status === 'paused' ? 'paused' : 'none';
 }
 

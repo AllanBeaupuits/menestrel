@@ -1,4 +1,5 @@
 import { platform } from '#plateforme';
+import { listItems } from '../library/library';
 import { EngineClient } from '../shared/engine-client';
 import { showLocalKeys } from '../shared/keys';
 import {
@@ -184,5 +185,27 @@ if (byDefault && chromeViewer) {
   byDefault.checked = await chromeViewer.isReplaced();
   byDefault.onchange = () => chromeViewer.replace(byDefault.checked);
 } else if (byDefault) byDefault.disabled = true;
+
+// ---------------------------------------------------------------- Dans la fenêtre de l'application
+
+if (platform.oneWindow) {
+  // L'écoute lancée ailleurs continue pendant les réglages.
+  void engine.join();
+  platform.onToggle('viewer', () => engine.send({ type: 'toggle' }));
+  const items = await listItems();
+  const size = items.reduce((sum, item) => sum + (item.size ?? 0), 0);
+  $('place').textContent = items.length
+    ? `Elle contient ${items.length} document${items.length > 1 ? 's' : ''}, soit ${Math.max(1, Math.round(size / 1e6))} Mo sur cet ordinateur.`
+    : 'Elle est vide pour l’instant.';
+  // Venu d'un document, on y retourne.
+  const before = navigation.entries()[navigation.currentEntry!.index - 1]?.url;
+  if (before && /\/(?:livre|lecteur)\.html/.test(before)) {
+    $('retour').lastChild!.textContent = 'Retour';
+    $('retour').onclick = (event) => {
+      event.preventDefault();
+      navigation.back();
+    };
+  }
+}
 
 await Promise.all(panels.map((p) => p.refresh()));

@@ -8,6 +8,7 @@ export class Marker implements Surface {
   #current: Sentence | null = null;
   /** Vrai tant que la page doit défiler avec la voix. */
   following = true;
+  readonly hasChapters = false;
 
   constructor(
     private readonly view: PdfView,

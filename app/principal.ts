@@ -2,15 +2,13 @@
 
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, protocol, session, shell, type WebPreferences } from 'electron';
 import { readFile } from 'node:fs/promises';
-import { basename, extname, join } from 'node:path';
+import { basename, join } from 'node:path';
 import { setMenu } from './menus';
 import { PAGES, SCHEME, serve } from './pages';
 
 const mac = process.platform === 'darwin';
 /** La hauteur de la barre du haut dans application.css, moins son trait, qui passe sous les boutons. */
 const BAR = 53;
-/** La page qui montre chaque sorte de fichier. */
-const VIEWERS: Record<string, string> = { '.pdf': 'lecteur.html', '.epub': 'livre.html' };
 
 const webPreferences: WebPreferences = {
   preload: join(__dirname, 'pont.cjs'),
@@ -24,11 +22,8 @@ app.commandLine.appendSwitch('lang', 'fr');
 protocol.registerSchemesAsPrivileged([SCHEME]);
 
 let reader: BrowserWindow | null = null;
-let settings: BrowserWindow | null = null;
-/** Le fichier montré, ou sur le point de l'être. */
-let opened: string | null = null;
 
-// -------------------------------------------------------------- Fenêtres
+// -------------------------------------------------------------- La fenêtre
 
 const barColors = () =>
   nativeTheme.shouldUseDarkColors
@@ -54,7 +49,9 @@ function readerWindow(): BrowserWindow {
   reader.on('closed', () => {
     reader = null;
     // Le moteur caché compte comme une fenêtre : sans cela, l'application ne se fermerait jamais.
-    if (!mac) app.quit();
+    if (!mac) return app.quit();
+    // L'écoute s'arrête avec la fenêtre.
+    void engine?.then((window) => window.destroy());
   });
   return reader;
 }
@@ -69,51 +66,26 @@ function show(page: string): void {
   window.focus();
 }
 
-function showSettings(): void {
-  if (settings) return settings.focus();
-  settings = new BrowserWindow({
-    title: 'Réglages',
-    width: 740,
-    height: 820,
-    minWidth: 480,
-    minHeight: 400,
-    show: false,
-    backgroundColor: barColors().color,
-    webPreferences,
-  });
-  if (!mac) settings.removeMenu();
-  settings.once('ready-to-show', () => settings?.show());
-  settings.on('closed', () => (settings = null));
-  void settings.loadURL(`${PAGES}reglages.html`);
-}
-
 // -------------------------------------------------------------- Fichiers
 
-function open(path: string): void {
-  const viewer = VIEWERS[extname(path).toLowerCase()];
-  if (!viewer) {
-    void dialog.showMessageBox({ type: 'info', message: `${basename(path)} ne peut pas s’ouvrir ici.`, detail: 'Ménestrel lit les PDF et les livres EPUB.' });
-    return;
-  }
-  opened = path;
-  show(viewer);
-}
+/** Le fichier choisi par le menu, que la bibliothèque n'a pas encore reçu. */
+let chosen: string | null = null;
 
 async function choose(): Promise<void> {
   const { filePaths } = await dialog.showOpenDialog({
     properties: ['openFile'],
-    filters: [{ name: 'PDF et livres EPUB', extensions: Object.keys(VIEWERS).map((e) => e.slice(1)) }],
+    filters: [{ name: 'PDF et livres EPUB', extensions: ['pdf', 'epub'] }],
   });
-  if (filePaths[0]) open(filePaths[0]);
+  if (!filePaths[0]) return;
+  chosen = filePaths[0];
+  // La bibliothèque le range, puis l'ouvre.
+  show('livres.html');
 }
 
-ipcMain.on('ouvrir', (_event, path: string) => path && open(path));
 ipcMain.handle('fichier', async () => {
-  try {
-    return opened && { name: basename(opened), data: await readFile(opened) };
-  } catch {
-    return null;
-  }
+  const path = chosen;
+  chosen = null;
+  return path && { name: basename(path), data: await readFile(path) };
 });
 
 // -------------------------------------------------------------- Moteur vocal
@@ -132,6 +104,7 @@ function startEngine(): Promise<BrowserWindow> {
   return engine;
 }
 
+ipcMain.handle('moteur tourne', () => engine !== null);
 ipcMain.on('moteur', async ({ ports }) => (await startEngine()).webContents.postMessage('page', null, ports));
 
 // -------------------------------------------------------------- Démarrage
@@ -143,8 +116,7 @@ app.on('web-contents-created', (_created, contents) => {
     if (!event.url.startsWith(PAGES)) event.preventDefault();
   });
   contents.setWindowOpenHandler(({ url }) => {
-    if (url === `${PAGES}reglages.html`) showSettings();
-    else if (/^(?:https?|mailto):/i.test(url)) void shell.openExternal(url);
+    if (/^(?:https?|mailto):/i.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
 });
@@ -169,7 +141,7 @@ else {
     setMenu({
       choose,
       showLibrary: () => show('livres.html'),
-      showSettings,
+      showSettings: () => show('reglages.html'),
       toggle: () => reader?.webContents.send('ecouter'),
     });
     show('livres.html');

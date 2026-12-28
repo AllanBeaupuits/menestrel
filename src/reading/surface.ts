@@ -8,6 +8,8 @@ export interface Surface {
   show(sentence: Sentence | null): void;
   scrollTo(sentence: Sentence, always?: boolean): void;
   isVisible(sentence: Sentence): boolean;
+  /** Vrai si les endroits de `placeOf` sont des chapitres. */
+  readonly hasChapters: boolean;
   /** « Page 3 », « Chapitre 2 ». */
   placeOf(sentence: Sentence): string;
   /** Position dans le texte du caractère affiché à cet endroit de la fenêtre, ou null. */
