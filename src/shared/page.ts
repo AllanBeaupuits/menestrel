@@ -1,6 +1,7 @@
 // Met une page dans la langue de l'interface : ce qui est écrit dans son HTML, en français, est
 // remplacé par sa traduction. Ce que le code écrit lui-même passe par t(), dans i18n.ts.
 
+import { platform } from '#plateforme';
 import { ENGLISH } from './english';
 import { language, useLanguage, type Language } from './i18n';
 import { localKeys } from './keys';
@@ -14,7 +15,7 @@ const ATTRIBUTES = ['title', 'aria-label', 'placeholder', 'href'];
 export function translatePage(refresh = () => {}): void {
   const written = [...textsOf(document.documentElement)];
   const show = () => {
-    useLanguage(localStorage.getItem(KEY));
+    useLanguage(localStorage.getItem(KEY), platform.language);
     document.documentElement.lang = language;
     for (const { text, write } of written) write(localKeys((language === 'en' && ENGLISH[text]) || text));
   };

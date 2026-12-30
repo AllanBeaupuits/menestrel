@@ -16,7 +16,7 @@
 
 ![Ménestrel lit un livre, la phrase en cours est surlignée et le mini-lecteur la montre aussi](docs/menestrel.png)
 
-> **In English.** Ménestrel reads PDFs and EPUB books aloud with a natural neural voice that runs entirely on your computer. Free app for Mac and Windows, with a Chrome extension. It reads French and English. The interface starts in French: to switch it to English, open the settings (**Réglages**, the sliders icon) and pick **English** at the top.
+> **In English.** Ménestrel reads PDFs and EPUB books aloud with a natural neural voice that runs entirely on your computer. Free app for Mac and Windows, with a Chrome extension. It reads French and English. The interface is in English unless your computer is in French. You can switch at the top of the settings.
 
 - **Une voix agréable**, en français et en anglais. La langue est reconnue toute seule.
 - **Rien ne quitte ton ordinateur.** Ni compte, ni abonnement, ni mesure d'usage.

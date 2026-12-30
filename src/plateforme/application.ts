@@ -25,6 +25,7 @@ export const platform: Platform = {
     return code === 'und' ? null : { language: Intl.getCanonicalLocales(code)[0]!, sure };
   },
   openSettings: () => location.assign('reglages.html'),
+  language: pont.language,
   showLanguage: (language) => pont.showLanguage(language),
   // app/principal.ts envoie les liens au navigateur.
 

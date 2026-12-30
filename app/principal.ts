@@ -29,7 +29,7 @@ let engine: Promise<BrowserWindow> | null = null;
 /** Une page cachée, commune aux autres. Elle se ferme d'elle-même quand plus rien ne se lit. */
 function startEngine(): Promise<BrowserWindow> {
   engine ??= (async () => {
-    const window = new BrowserWindow({ show: false, webPreferences: { ...webPreferences, backgroundThrottling: false } });
+    const window = new BrowserWindow({ show: false, webPreferences: { ...webPreferences(), backgroundThrottling: false } });
     window.on('closed', () => (engine = null));
     window.webContents.on('render-process-gone', () => window.destroy());
     await window.loadURL(`${PAGES}moteur.html`);

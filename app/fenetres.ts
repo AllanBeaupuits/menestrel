@@ -2,7 +2,7 @@
 
 import { app, BrowserWindow, nativeTheme, screen, type BrowserWindowConstructorOptions } from 'electron';
 import { join } from 'node:path';
-import { t } from '../src/shared/i18n';
+import { language, t } from '../src/shared/i18n';
 import { PAGES } from './pages';
 
 const mac = process.platform === 'darwin';
@@ -10,7 +10,13 @@ const mac = process.platform === 'darwin';
 const BAR = 53;
 const MINI = { width: 460, height: 184 };
 
-export const webPreferences = { preload: join(__dirname, 'pont.cjs'), sandbox: true, spellcheck: false };
+export const webPreferences = () => ({
+  preload: join(__dirname, 'pont.cjs'),
+  sandbox: true,
+  spellcheck: false,
+  // Lue par pont.ts. La page l'a ainsi sans attendre, et ne s'affiche pas d'abord en français.
+  additionalArguments: [`--langue=${language}`],
+});
 
 let reader: BrowserWindow | null = null;
 let mini: BrowserWindow | null = null;
@@ -28,7 +34,7 @@ nativeTheme.on('updated', () => {
 });
 
 function open(options: BrowserWindowConstructorOptions, page: string, behind = false): BrowserWindow {
-  const window = new BrowserWindow({ show: false, backgroundColor: barColors().color, windowStatePersistence: true, webPreferences, ...options });
+  const window = new BrowserWindow({ show: false, backgroundColor: barColors().color, windowStatePersistence: true, webPreferences: webPreferences(), ...options });
   window.once('ready-to-show', () => (behind ? window.showInactive() : window.show()));
   go(window, page);
   return window;

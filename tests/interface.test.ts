@@ -10,8 +10,12 @@ import { duration, timeLeft, whereIs } from '../src/shared/timeline';
 /** Ce qui s'écrit pareil dans les deux langues : noms, touches, chiffres. */
 const SAME = /^(?:Ménestrel|Lecteur PDF|PDF|A|[OPM⌥⌘⇧←→.\d]|100 %|config\.json|tokenizer\.json|model\.q8\.gguf|Phonon 40M|CC BY-NC 4\.0)$/;
 
+const computer = vi.hoisted(() => ({ language: 'fr-FR' }));
+vi.mock('#plateforme', () => ({ platform: computer }));
+
 afterEach(() => {
   localStorage.clear();
+  computer.language = 'fr-FR';
   useLanguage('fr');
 });
 
@@ -63,11 +67,31 @@ describe('la langue de l’interface', () => {
     expect(document.querySelector('h1')!.textContent).toBe('Settings');
   });
 
-  it('revient au français si ce qui est gardé n’a pas de sens', () => {
-    localStorage.setItem('langue', 'klingon');
+  /** Le titre d'une page qui s'ouvre sur un ordinateur dans cette langue. */
+  function titleOn(system: string): string {
+    computer.language = system;
     document.body.innerHTML = '<h1>Réglages</h1>';
     translatePage();
-    expect(document.querySelector('h1')!.textContent).toBe('Réglages');
+    return document.querySelector('h1')!.textContent;
+  }
+
+  it('suit l’ordinateur tant qu’aucune n’est choisie', () => {
+    for (const french of ['fr', 'fr-FR', 'fr-CA', 'fr_FR.UTF-8']) expect(titleOn(french), french).toBe('Réglages');
+    // « frr » est le frison du Nord.
+    for (const other of ['en-US', 'de', 'pt-BR', 'frr', 'C', '']) expect(titleOn(other), other).toBe('Settings');
+  });
+
+  it('garde celle qui est choisie, quel que soit l’ordinateur', () => {
+    localStorage.setItem('langue', 'fr');
+    expect(titleOn('en-US')).toBe('Réglages');
+    localStorage.setItem('langue', 'en');
+    expect(titleOn('fr-FR')).toBe('Settings');
+  });
+
+  it('suit aussi l’ordinateur si ce qui est gardé n’a pas de sens', () => {
+    localStorage.setItem('langue', 'klingon');
+    expect(titleOn('fr-FR')).toBe('Réglages');
+    expect(titleOn('en-US')).toBe('Settings');
   });
 
   it('vaut aussi pour les durées et les voix', () => {

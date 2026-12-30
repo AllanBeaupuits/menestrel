@@ -46,6 +46,8 @@ export interface Platform {
   /** La langue d'un texte, comme « fr ». `sure` : on peut la croire plutôt que le document. */
   detectLanguage(text: string): Promise<{ language: string; sure: boolean } | null>;
   openSettings(): void;
+  /** La langue de l'ordinateur, comme « fr-CA » : l'interface la suit tant qu'aucune n'est choisie. */
+  readonly language: string;
   /** Change la langue de ce qui n'est pas dans une page : les menus, ou l'infobulle de l'icône. */
   showLanguage(language: Language): void;
 

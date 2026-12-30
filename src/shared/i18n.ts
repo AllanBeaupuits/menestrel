@@ -4,9 +4,12 @@
 export type Language = 'fr' | 'en';
 export let language: Language = 'fr';
 
-/** Tout ce qui n'est pas « en » donne le français : la valeur vient d'un stockage ou d'une page. */
-export function useLanguage(wanted: unknown): void {
-  language = wanted === 'en' ? 'en' : 'fr';
+/**
+ * La langue choisie dans les réglages. Sans choix, ou s'il n'a pas de sens, l'ordinateur décide : le
+ * français s'il est en français, comme « fr-CA » ou « fr_FR.UTF-8 », et l'anglais sinon.
+ */
+export function useLanguage(chosen: unknown, computer: string = language): void {
+  language = chosen === 'fr' || chosen === 'en' ? chosen : /^fr(?![a-z])/i.test(computer) ? 'fr' : 'en';
 }
 
 /**

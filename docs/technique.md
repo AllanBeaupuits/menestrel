@@ -66,10 +66,11 @@ app/
 
 ## Français et anglais
 
-L'interface est écrite en français, et passe en anglais depuis les réglages. La langue de la voix n'en dépend pas : elle suit chaque document.
+L'interface est écrite en français. Elle suit la langue de l'ordinateur, en français s'il est en français et en anglais sinon, jusqu'à ce qu'on en choisisse une dans les réglages. La langue de la voix n'en dépend pas : elle suit chaque document.
 
 - Dans le code, `t('Écouter', 'Listen')` donne le texte dans la langue choisie.
 - Dans les pages HTML, `src/shared/page.ts` remplace chaque texte français par sa traduction, prise dans `english.ts`. Avec `blocking="render"`, la page ne s'affiche qu'ensuite : on ne voit pas passer le français.
+- L'extension prend la langue de Chrome (`navigator.language`). Dans l'application, `app/langue.ts` la demande au système et `pont.ts` la donne aux pages : `navigator.language` n'y suit pas la langue des menus.
 - Le choix s'applique tout de suite aux autres pages ouvertes, et l'écoute continue.
 
 Restent en français ce que Chrome lit dans `manifest.json` et ce que l'installateur Windows inscrit dans le système, comme le type « Livre EPUB ».

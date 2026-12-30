@@ -3,7 +3,7 @@
 
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
@@ -24,19 +24,24 @@ const SLOW = { timeout: 20_000 };
 
 const inFolder = (name: string) => join(folder, name);
 
-const profile = () => `--user-data-dir=${inFolder('profil')}`;
+/** Le dossier où l'application garde tout. */
+let kept = 'profil';
+const profile = () => `--user-data-dir=${inFolder(kept)}`;
+/** La langue de l'ordinateur, pour ce programme seulement. Windows ne le permet pas. */
+let system: string | undefined;
 /** Sur Mac, l'application installée : le système lui confie les fichiers lui-même. */
 const bundle = process.platform === 'darwin' && built ? /^.*\.app/.exec(built)![0] : null;
 
 /** Lance l'application. Avec un fichier, comme le ferait un double-clic. */
 async function launch(file?: string, title = 'Ménestrel', shown = file ? 'livre.html' : 'livres.html'): Promise<void> {
-  const debugging = join(inFolder('profil'), 'DevToolsActivePort');
+  const debugging = join(inFolder(kept), 'DevToolsActivePort');
   await rm(debugging, { force: true });
-  const flags = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), profile(), '--remote-debugging-port=0', '--disable-audio-output'];
+  const flags = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), profile(), '--remote-debugging-port=0', '--disable-audio-output', ...(system && process.platform === 'darwin' ? ['-AppleLanguages', `(${system})`] : [])];
+  const env = { ...process.env, ...(system && { LANGUAGE: system }) };
   app =
     file && bundle
       ? spawn('open', ['-W', '-a', bundle, inFolder(file), '--args', ...flags])
-      : spawn(program, [...(built ? [] : ['dist-app']), ...flags, ...(file ? [inFolder(file)] : [])]);
+      : spawn(program, [...(built ? [] : ['dist-app']), ...flags, ...(file ? [inFolder(file)] : [])], { env });
   // S'accrocher à une fenêtre qui charge sa première page la fige : attend qu'elle l'affiche.
   let address = '';
   let targets: { title: string; url: string }[] = [];
@@ -106,6 +111,9 @@ beforeAll(async () => {
     ]),
   );
   await writeFile(inFolder('config (1).json'), JSON.stringify({ flow_lm: {} }));
+  // Ces essais lisent les textes en français, même sur un ordinateur qui ne l'est pas.
+  await mkdir(inFolder(kept));
+  await writeFile(join(inFolder(kept), 'langue'), 'fr');
   await launch(undefined, 'Bienvenue dans Ménestrel', 'bienvenue.html');
 }, LAUNCH + 10_000);
 afterAll(async () => {
@@ -325,6 +333,35 @@ it.runIf(online)('lit avec les vraies voix, d’une page à l’autre et après 
   await reader.click('#reprendre .fort');
   await playing();
   expect(await reader.evaluate(() => [...(CSS.highlights.get('phrase') ?? [])].join('').trim())).toBe(stopped);
+});
+
+/** Change la langue de l'ordinateur. Sous Windows, c'est celle de toute la machine : sur GitHub seulement. */
+function speak(language: string): void {
+  if (process.platform === 'win32') execFileSync('powershell', ['-NoProfile', '-Command', `Set-WinUserLanguageList ${language} -Force`]);
+  else system = language;
+}
+
+it.runIf(process.platform !== 'win32' || process.env.CI)('démarre en français ou en anglais, selon l’ordinateur', { timeout: 3 * LAUNCH }, async () => {
+  await quit();
+  try {
+    for (const [language, title] of [['fr-CA', 'Bienvenue dans Ménestrel'], ['de-DE', 'Welcome to Ménestrel']] as const) {
+      speak(language);
+      // Un premier lancement, sans rien de gardé.
+      kept = `profil ${language}`;
+      await launch(undefined, title, 'bienvenue.html');
+      // Le titre français est déjà dans le HTML : il ne compte qu'une fois le script passé.
+      await reader.waitForLoadState();
+      expect(await reader.title()).toBe(title);
+      await quit();
+      // Ce n'est pas un choix : si l'ordinateur change de langue, l'interface aussi.
+      expect(await readdir(inFolder(kept))).not.toContain('langue');
+    }
+  } finally {
+    await quit();
+    if (process.platform === 'win32') speak('en-US');
+    system = undefined;
+    kept = 'profil';
+  }
 });
 
 /** Un vrai double-clic, sur une machine de GitHub où rien d'autre n'ouvre les EPUB. */

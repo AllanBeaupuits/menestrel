@@ -6,7 +6,7 @@ import { t, useLanguage, type Language } from '../shared/i18n';
 
 export async function nameIcon(): Promise<void> {
   const { langue } = await chrome.storage.local.get('langue');
-  useLanguage(langue);
+  useLanguage(langue, navigator.language);
   await chrome.action.setTitle({ title: t('Mes livres et réglages', 'My books and settings') });
 }
 

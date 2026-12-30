@@ -12,6 +12,8 @@ export interface Bridge extends Desktop {
   connectEngine(): EngineLink;
   onPage(run: (link: PageLink) => void): void;
   onToggle(run: () => void): void;
+  /** Celle des menus à l'ouverture de la fenêtre : la langue choisie, sinon celle de l'ordinateur. */
+  language: string;
   /** Change la langue des menus, et la garde pour le prochain démarrage. */
   showLanguage(language: Language): void;
 }
