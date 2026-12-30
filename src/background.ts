@@ -1,8 +1,11 @@
+import { nameIcon } from './plateforme/icone';
 import type { Command } from './shared/protocol';
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') void chrome.runtime.openOptionsPage();
+  void nameIcon();
 });
+chrome.runtime.onStartup.addListener(nameIcon);
 
 // L'icône ouvre la bibliothèque, ou y revient si elle est déjà ouverte.
 chrome.action.onClicked.addListener(async () => {

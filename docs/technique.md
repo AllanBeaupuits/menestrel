@@ -29,6 +29,7 @@ Rien n'appelle Chrome ni Electron directement : tout passe par `src/plateforme`,
 | Besoin | Extension | Application |
 | --- | --- | --- |
 | Réglages, positions, liste des documents | `chrome.storage.local` | `localStorage`, dans le dossier de l'application |
+| Langue de l'interface | `localStorage`, et une copie pour l'infobulle de l'icône | `localStorage`, et une copie pour les menus |
 | Livres, PDF et fichiers des voix | Cache du navigateur | Le même cache |
 | Moteur vocal | Document invisible (`offscreen`) | Page cachée |
 | Fil entre la page et le moteur | `chrome.runtime.connect` | Canal de messages d'Electron |
@@ -49,18 +50,29 @@ src/
   options/      les réglages
   mini/         le mini-lecteur
   welcome/      l'accueil du premier lancement
-  shared/       ce que tous utilisent : voix, réglages, messages
+  shared/       ce que tous utilisent : voix, réglages, messages, langue de l'interface
 app/
   principal.ts        démarrage, moteur vocal caché, demandes des pages
   fenetres.ts         la fenêtre principale et le mini-lecteur
   fichiers.ts         les fichiers ouverts depuis l'ordinateur
   pages.ts            les pages, servies avec leurs règles de sécurité
   menus.ts            menus et raccourcis
+  langue.ts           la langue des menus, gardée d'un démarrage à l'autre
   pont.ts             le seul passage entre les pages et l'ordinateur
   installateurs.mjs   ce que construit electron-builder
   installateur.nsh    l'inscription de Ménestrel auprès de Windows
   essais/             les tests qui lancent la vraie application
 ```
+
+## Français et anglais
+
+L'interface est écrite en français, et passe en anglais depuis les réglages. La langue de la voix n'en dépend pas : elle suit chaque document.
+
+- Dans le code, `t('Écouter', 'Listen')` donne le texte dans la langue choisie.
+- Dans les pages HTML, `src/shared/page.ts` remplace chaque texte français par sa traduction, prise dans `english.ts`. Avec `blocking="render"`, la page ne s'affiche qu'ensuite : on ne voit pas passer le français.
+- Le choix s'applique tout de suite aux autres pages ouvertes, et l'écoute continue.
+
+Restent en français ce que Chrome lit dans `manifest.json` et ce que l'installateur Windows inscrit dans le système, comme le type « Livre EPUB ».
 
 ## Sécurité
 

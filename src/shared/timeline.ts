@@ -1,5 +1,6 @@
 // Où en est l'écoute d'un document, dit sans lui : la phrase, le chapitre, le temps restant.
 
+import { t } from './i18n';
 import type { Lang, Utterance } from './protocol';
 
 /** Débit moyen de la voix à vitesse 1. */
@@ -67,12 +68,17 @@ function firstWords(text: string): string {
 }
 
 /** « Chapitre I, encore 21 min » : le temps du chapitre ou, à défaut, du document. */
-export const whereIs = ({ place, left, chapterLeft }: Pick<Moment, 'place' | 'left' | 'chapterLeft'>, rate: number) =>
-  `${place}, encore ${duration((chapterLeft ?? left) / rate)}`;
+export function whereIs({ place, left, chapterLeft }: Pick<Moment, 'place' | 'left' | 'chapterLeft'>, rate: number): string {
+  const time = duration((chapterLeft ?? left) / rate);
+  return t(`${place}, encore ${time}`, `${place}, ${time} left`);
+}
+
+/** Le temps restant, seul sur sa ligne. */
+export const timeLeft = (seconds: number) => t(`Encore ${duration(seconds)}`, `Time left: ${duration(seconds)}`);
 
 export function duration(seconds: number): string {
   const minutes = Math.round(seconds / 60);
-  if (minutes < 1) return 'moins d’une minute';
+  if (minutes < 1) return t('moins d’une minute', 'less than a minute');
   if (minutes < 60) return `${minutes} min`;
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
 }

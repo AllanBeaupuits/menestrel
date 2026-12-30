@@ -3,6 +3,7 @@
 
 import { platform } from '#plateforme';
 import { EngineClient } from '../shared/engine-client';
+import { t } from '../shared/i18n';
 import { later, newVersion } from '../shared/news';
 import { isRunning, type FromEngine } from '../shared/protocol';
 import { loadSettings } from '../shared/settings';
@@ -61,10 +62,13 @@ export class Desk {
     const box = $('#nouveaute');
     const text = box.querySelector('span')!;
     const link = box.querySelector('a')!;
-    text.textContent = `Ménestrel ${news.version} est sorti.`;
+    text.textContent = t(`Ménestrel ${news.version} est sorti.`, `Ménestrel ${news.version} is out.`);
     link.href = news.url;
     link.onclick = () => {
-      text.textContent = 'Une fois le téléchargement fini, quitte Ménestrel et installe la nouvelle version par-dessus. Ta bibliothèque et tes voix restent en place.';
+      text.textContent = t(
+        'Une fois le téléchargement fini, quitte Ménestrel et installe la nouvelle version par-dessus. Ta bibliothèque et tes voix restent en place.',
+        'Once the download is finished, quit Ménestrel and install the new version over this one. Your library and voices stay in place.',
+      );
     };
     box.querySelector('button')!.onclick = () => {
       box.hidden = true;
@@ -84,7 +88,7 @@ export class Desk {
 
   #onEngine(state: FromEngine | null): void {
     const before = this.#state?.doc;
-    if (state?.status === 'error') this.shelf.notify(state.message ?? 'La lecture s’est arrêtée.');
+    if (state?.status === 'error') this.shelf.notify(state.message ?? t('La lecture s’est arrêtée.', 'Playback stopped.'));
     const over = !state?.doc || ['ended', 'error', 'released'].includes(state.status);
     this.#state = over ? null : state;
     // Au démarrage, la page s'affichera d'elle-même.
@@ -113,7 +117,9 @@ export class Desk {
     for (const item of items) cards.get(item.id)!.hidden = item === resumed || !found.includes(item);
     $('#livres').hidden = found.every((item) => item === resumed);
     $('#rien').hidden = found.length > 0 || !items.length;
-    $('#rien').textContent = typed ? `Rien ne correspond à « ${typed} ».` : `Aucun ${this.#view === 'pdf' ? 'PDF' : 'livre'} pour l’instant.`;
+    $('#rien').textContent = typed
+      ? t(`Rien ne correspond à « ${typed} ».`, `Nothing matches “${typed}”.`)
+      : this.#view === 'pdf' ? t('Aucun PDF pour l’instant.', 'No PDFs yet.') : t('Aucun livre pour l’instant.', 'No books yet.');
     this.#showResumed(resumed);
     this.#showListening();
   }
@@ -132,7 +138,8 @@ export class Desk {
     get('.titre').textContent = item.title;
     get('.auteur').textContent = item.author && `, ${item.author}`;
     const whole = moment.left - (moment.chapterLeft ?? moment.left) > 60;
-    get('.ou').textContent = `${whereIs(moment, this.shelf.rate)}.${whole ? ` Le livre entier : ${duration(moment.left / this.shelf.rate)}.` : ''}`;
+    const all = duration(moment.left / this.shelf.rate);
+    get('.ou').textContent = `${whereIs(moment, this.shelf.rate)}.${whole ? t(` Le livre entier : ${all}.`, ` Whole book: ${all}.`) : ''}`;
     offerActions(box, item, this.shelf.withdraw);
   }
 
@@ -147,11 +154,11 @@ export class Desk {
     const { moment, message } = state;
     const card = this.shelf.cards.get(item.id)!;
     for (const place of [box, card]) place.querySelector<HTMLElement>('.avancee i')!.style.width = `${moment.share * 100}%`;
-    card.querySelector('.ou')!.textContent = 'En cours d’écoute';
+    card.querySelector('.ou')!.textContent = t('En cours d’écoute', 'Now playing');
 
     const running = isRunning(state.status);
     document.body.classList.toggle('joue', running);
-    $('#lire').ariaLabel = $('#lire').title = running ? 'Pause' : 'Reprendre';
+    $('#lire').ariaLabel = $('#lire').title = running ? 'Pause' : t('Reprendre', 'Resume');
     const title = Object.assign(document.createElement('b'), { textContent: item.title });
     box.querySelector('.ou')!.replaceChildren(title, `, ${whereIs(moment, this.shelf.rate)}`);
     box.querySelector('mark')!.textContent = message ?? moment.phrase;
@@ -159,7 +166,7 @@ export class Desk {
     box.querySelector('.couverture')!.replaceChildren(this.shelf.picture(item));
     const back = box.querySelector<HTMLAnchorElement>('.revenir')!;
     back.href = pageOf(item);
-    back.textContent = item.kind === 'pdf' ? 'Revenir au PDF' : 'Revenir au livre';
+    back.textContent = item.kind === 'pdf' ? t('Revenir au PDF', 'Back to the PDF') : t('Revenir au livre', 'Back to the book');
   }
 }
 

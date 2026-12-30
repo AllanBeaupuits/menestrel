@@ -1,5 +1,6 @@
 import { platform } from '#plateforme';
 import type { PhononTTS } from 'phonon-tts';
+import { t } from '../shared/i18n';
 import { install, isInstalled, listVoices, open, voiceBytes } from '../shared/models';
 import type { Lang } from '../shared/protocol';
 
@@ -29,14 +30,20 @@ export class VoiceModel {
   }
 
   async #load(lang: Lang, onProgress: (message: string) => void): Promise<PhononTTS> {
-    onProgress('Chargement de la voix…');
+    onProgress(t('Chargement de la voix…', 'Loading the voice…'));
     const { PhononTTS } = (await import(platform.asset('vendor/phonon/index.js'))) as typeof import('phonon-tts');
     // Une voix s'installe d'elle-même au premier texte dans sa langue.
     if (!(await isInstalled(lang))) {
-      await install(lang, (loaded, total) =>
-        onProgress(`Téléchargement de la voix ${lang === 'fr' ? 'française' : 'anglaise'} : ${Math.round(loaded / 1e6)} sur ${Math.round(total / 1e6)} Mo`),
-      );
-      onProgress('Chargement de la voix…');
+      await install(lang, (loaded, total) => {
+        const [done, all] = [loaded, total].map((bytes) => Math.round(bytes / 1e6));
+        onProgress(
+          t(
+            `Téléchargement de la voix ${lang === 'fr' ? 'française' : 'anglaise'} : ${done} sur ${all} Mo`,
+            `Downloading the ${lang === 'fr' ? 'French' : 'English'} voice: ${done} of ${all} MB`,
+          ),
+        );
+      });
+      onProgress(t('Chargement de la voix…', 'Loading the voice…'));
     }
     const { spec, release } = await open(lang);
     try {
@@ -64,7 +71,7 @@ export class VoiceModel {
     if (this.#voices.has(wanted)) return wanted;
     const voices = await listVoices(lang);
     const voice = voices.find((v) => v.name === wanted) ?? voices[0];
-    if (!voice) throw new Error('Aucune voix trouvée pour cette langue.');
+    if (!voice) throw new Error(t('Aucune voix trouvée pour cette langue.', 'No voice found for this language.'));
     if (!this.#voices.has(voice.name)) {
       await tts.addVoice(voice.name, await voiceBytes(voice));
       this.#voices.add(voice.name);

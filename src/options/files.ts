@@ -1,8 +1,7 @@
 // Les trois fichiers de la voix française, déposés ensemble ou l'un après l'autre.
 
+import { language, t } from '../shared/i18n';
 import { fileName, importFiles, type VoiceFiles } from '../shared/models';
-
-const list = new Intl.ListFormat('fr');
 
 /** `zone` : là où on peut les déposer. `fail` affiche une erreur, ou l'efface avec un texte vide. */
 export function receiveVoice(zone: HTMLElement, done: () => void, fail: (text: string) => void): void {
@@ -19,7 +18,10 @@ export function receiveVoice(zone: HTMLElement, done: () => void, fail: (text: s
       const missing = await importFiles('fr', files, found);
       show();
       if (missing.length) {
-        if (Object.keys(found).length === before) fail(`Ce n’est pas un fichier de la voix. Il manque encore ${list.format(missing.map(fileName))}.`);
+        if (Object.keys(found).length === before) {
+          const names = new Intl.ListFormat(language).format(missing.map(fileName));
+          fail(t(`Ce n’est pas un fichier de la voix. Il manque encore ${names}.`, `This is not one of the voice’s files. Still missing: ${names}.`));
+        }
         return;
       }
       done();

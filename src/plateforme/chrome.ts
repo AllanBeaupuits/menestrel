@@ -1,6 +1,7 @@
 // La version de l'extension.
 
 import type { Command } from '../shared/protocol';
+import { renameIcon } from './icone';
 import { mimeHandler, openPdf } from './mime';
 import type { Link, Platform } from './types';
 
@@ -20,6 +21,7 @@ export const platform: Platform = {
     return main ? { language: main.language.slice(0, 2), sure: isReliable && main.percentage > 70 } : null;
   },
   openSettings: () => void chrome.runtime.openOptionsPage(),
+  showLanguage: (language) => void renameIcon(language),
 
   oneWindow: false,
   openedFile: openPdf,

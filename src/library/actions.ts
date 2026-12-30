@@ -1,5 +1,6 @@
 // Le menu d'un document, par son bouton « ⋯ » ou d'un clic droit.
 
+import { t } from '../shared/i18n';
 import { pageOf, type Item } from './library';
 
 /** Branche le menu d'une carte. */
@@ -8,7 +9,7 @@ export function offerActions(card: HTMLElement, item: Item, withdraw: (item: Ite
   const button = get<HTMLButtonElement>('.actions');
   const menu = get('.menu');
   const choices = [...menu.querySelectorAll('button')];
-  button.ariaLabel = `Actions pour ${item.title}`;
+  button.ariaLabel = t(`Actions pour ${item.title}`, `Actions for ${item.title}`);
   button.popoverTargetElement = menu;
 
   const choose = (name: string, run: () => void) => {

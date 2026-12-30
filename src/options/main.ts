@@ -1,10 +1,12 @@
 import { platform } from '#plateforme';
 import { listItems } from '../library/library';
 import { EngineClient } from '../shared/engine-client';
-import { onMac, showLocalKeys } from '../shared/keys';
+import { language, t, type Language } from '../shared/i18n';
+import { onMac } from '../shared/keys';
 import { install, isInstalled, listVoices, remove, voiceLabel } from '../shared/models';
-import type { FromEngine, Lang } from '../shared/protocol';
 import { newVersion } from '../shared/news';
+import { chooseLanguage, translatePage } from '../shared/page';
+import type { FromEngine, Lang } from '../shared/protocol';
 import { loadSettings, saveSettings } from '../shared/settings';
 import { receiveVoice } from './files';
 
@@ -23,13 +25,15 @@ const SAMPLES: Record<Lang, string[]> = {
 };
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-showLocalKeys();
+translatePage(() => void translate());
 let settings = await loadSettings();
 
 /** La partie de la page consacrée à une langue : installer, choisir, essayer, supprimer. */
 class VoicePanel {
   readonly #section: HTMLElement;
   #playing = false;
+  /** Secondes de voix par seconde de calcul, une fois mesurées. */
+  #speed: number | undefined;
 
   constructor(readonly lang: Lang) {
     this.#section = document.querySelector<HTMLElement>(`[data-langue="${lang}"]`)!;
@@ -82,14 +86,15 @@ class VoicePanel {
     try {
       await install(this.lang, (loaded, total) => {
         if (total) bar.value = loaded / total;
-        button.textContent = `${Math.round(loaded / 1e6)} Mo reçus`;
+        const received = Math.round(loaded / 1e6);
+        button.textContent = t(`${received} Mo reçus`, `${received} MB received`);
       });
       await this.refresh();
     } catch (error) {
-      this.fail(`L’installation s’est arrêtée. ${messageOf(error)}`);
+      this.fail(`${t('L’installation s’est arrêtée.', 'The installation stopped.')} ${messageOf(error)}`);
     } finally {
       button.disabled = false;
-      button.textContent = 'Installer la voix';
+      button.textContent = t('Installer la voix', 'Install the voice');
       bar.hidden = true;
     }
   }
@@ -101,10 +106,10 @@ class VoicePanel {
     // Le moteur ne lit qu'une chose à la fois : l'autre extrait s'arrête.
     for (const panel of panels) panel.sampleEnded();
     this.#playing = true;
-    this.#get('essayer').textContent = 'Arrêter';
+    this.#nameSample();
     engine
       .load({
-        type: 'load', doc: `extrait-${this.lang}`, title: 'Extrait', lang: this.lang, voice: settings.voices[this.lang],
+        type: 'load', doc: `extrait-${this.lang}`, title: t('Extrait', 'Sample'), lang: this.lang, voice: settings.voices[this.lang],
         rate: settings.rate, index: 0, sentences: SAMPLES[this.lang].map((speech) => ({ speech, pause: 250 })),
       })
       .catch((error) => {
@@ -116,18 +121,38 @@ class VoicePanel {
   onState({ status, message, speed }: FromEngine): void {
     if (message) this.#get('mesure').textContent = message;
     if (status === 'playing' && speed) {
-      const times = speed < 10 ? speed.toFixed(1).replace('.', ',') : Math.round(speed);
-      this.#get('mesure').textContent =
-        speed > 1.5
-          ? `Cet ordinateur produit ${times} secondes de voix par seconde : l’écoute sera fluide.`
-          : `Cet ordinateur produit ${times} seconde de voix par seconde : l’écoute risque d’être hachée.`;
+      this.#speed = speed;
+      this.#showSpeed();
     }
     if (status === 'paused' || status === 'ended' || status === 'error' || status === 'released') this.sampleEnded();
   }
 
+  #showSpeed(): void {
+    if (!this.#speed) return;
+    const digits = this.#speed < 10 ? 1 : 0;
+    const times = this.#speed.toLocaleString(language, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    this.#get('mesure').textContent =
+      this.#speed > 1.5
+        ? t(`Cet ordinateur produit ${times} secondes de voix par seconde : l’écoute sera fluide.`, `This computer produces ${times} seconds of speech per second: listening will be smooth.`)
+        : t(`Cet ordinateur produit ${times} seconde de voix par seconde : l’écoute risque d’être hachée.`, `This computer produces ${times} seconds of speech per second: listening may be choppy.`);
+  }
+
+  #nameSample(): void {
+    this.#get('essayer').textContent = this.#playing ? t('Arrêter', 'Stop') : t('Écouter un extrait', 'Play a sample');
+  }
+
   sampleEnded(): void {
     this.#playing = false;
-    this.#get('essayer').textContent = 'Écouter un extrait';
+    this.#nameSample();
+  }
+
+  /** La langue de l'interface a changé : refait ce qui n'est pas écrit dans le HTML. */
+  translate(): Promise<void> {
+    this.#nameSample();
+    this.#showSpeed();
+    const button = this.#get('installer');
+    if (!button.disabled) button.textContent = t('Installer la voix', 'Install the voice');
+    return this.refresh();
   }
 }
 
@@ -141,6 +166,22 @@ const panels = [french, new VoicePanel('en')];
 // ---------------------------------------------------------------- Installation manuelle du français
 
 receiveVoice($('depot'), () => void french.refresh(), (text) => french.fail(text));
+
+// ---------------------------------------------------------------- Langue de l'interface
+
+const shownIn = $<HTMLSelectElement>('interface');
+shownIn.value = language;
+shownIn.onchange = () => {
+  const chosen = shownIn.value as Language;
+  chooseLanguage(chosen);
+  platform.showLanguage(chosen);
+};
+
+async function translate(): Promise<void> {
+  // Elle a pu être choisie dans un autre onglet.
+  shownIn.value = language;
+  await Promise.all([...panels.map((p) => p.translate()), platform.oneWindow && showApplication()]);
+}
 
 // ---------------------------------------------------------------- Options
 
@@ -174,28 +215,39 @@ if (platform.oneWindow) {
     settings = await saveSettings({ news: announce.checked });
     void showVersion();
   };
+  $('retour').onclick = (event) => {
+    if (!fromDocument()) return;
+    event.preventDefault();
+    navigation.back();
+  };
+  await showApplication();
+}
+
+/** Venu d'un document, on y retourne. */
+function fromDocument(): boolean {
+  const before = navigation.entries()[navigation.currentEntry!.index - 1]?.url;
+  return Boolean(before && /\/(?:livre|lecteur)\.html/.test(before));
+}
+
+async function showApplication(): Promise<void> {
+  if (fromDocument()) $('retour').lastChild!.textContent = t('Retour', 'Back');
   void showVersion();
   const items = await listItems();
-  const size = items.reduce((sum, item) => sum + (item.size ?? 0), 0);
+  const size = Math.max(1, Math.round(items.reduce((sum, item) => sum + (item.size ?? 0), 0) / 1e6));
+  const many = `${items.length} document${items.length > 1 ? 's' : ''}`;
   $('place').textContent = items.length
-    ? `Elle contient ${items.length} document${items.length > 1 ? 's' : ''}, soit ${Math.max(1, Math.round(size / 1e6))} Mo sur cet ordinateur.`
-    : 'Elle est vide pour l’instant.';
-  // Venu d'un document, on y retourne.
-  const before = navigation.entries()[navigation.currentEntry!.index - 1]?.url;
-  if (before && /\/(?:livre|lecteur)\.html/.test(before)) {
-    $('retour').lastChild!.textContent = 'Retour';
-    $('retour').onclick = (event) => {
-      event.preventDefault();
-      navigation.back();
-    };
-  }
+    ? t(`Elle contient ${many}, soit ${size} Mo sur cet ordinateur.`, `It holds ${many}, taking up ${size} MB on this computer.`)
+    : t('Elle est vide pour l’instant.', 'It is empty for now.');
 }
 
 async function showVersion(): Promise<void> {
   const { version } = await platform.desktop!.about();
-  $('version').textContent = `Tu utilises Ménestrel ${version}. `;
+  const used = t(`Tu utilises Ménestrel ${version}. `, `You are using Ménestrel ${version}. `);
+  $('version').textContent = used;
   const news = settings.news && (await newVersion());
-  if (news) $('version').append(Object.assign(document.createElement('a'), { href: news.url, target: '_blank', textContent: `Télécharger la version ${news.version}` }));
+  if (!news) return;
+  const textContent = t(`Télécharger la version ${news.version}`, `Download version ${news.version}`);
+  $('version').replaceChildren(used, Object.assign(document.createElement('a'), { href: news.url, target: '_blank', textContent }));
 }
 
 await Promise.all(panels.map((p) => p.refresh()));

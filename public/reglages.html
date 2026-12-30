@@ -12,12 +12,12 @@
   <link rel="icon" href="icons/32.png">
   <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="reglages.css">
-  <script type="module" src="reglages.js"></script>
+  <script type="module" blocking="render" src="reglages.js"></script>
 </head>
 <body class="reglages">
   <!-- application -->
   <header><a href="livres.html" class="retour" id="retour"><svg viewBox="0 0 20 20"><path d="M12 5.5 7.5 10l4.5 4.5"/></svg>Bibliothèque</a></header>
-  <nav aria-label="Réglages"><a href="#voix">Voix</a><a href="#lecture">Lecture</a><a href="#bibliotheque">Bibliothèque</a><a href="#ouvrir">Double-clic</a><a href="#versions">Nouvelles versions</a><a href="#raccourcis">Raccourcis</a></nav>
+  <nav aria-label="Réglages"><a href="#langue">Langue</a><a href="#voix">Voix</a><a href="#lecture">Lecture</a><a href="#bibliotheque">Bibliothèque</a><a href="#ouvrir">Double-clic</a><a href="#versions">Nouvelles versions</a><a href="#raccourcis">Raccourcis</a></nav>
   <!-- fin -->
   <main>
     <!-- extension -->
@@ -27,6 +27,12 @@
     <!-- application -->
     <h1>Réglages</h1>
     <!-- fin -->
+
+    <section id="langue">
+      <h2 id="langue-titre">Langue de l’interface</h2>
+      <div class="ligne"><select id="interface" aria-labelledby="langue-titre" translate="no"><option value="fr" lang="fr">Français</option><option value="en" lang="en">English</option></select></div>
+      <p>La voix, elle, suit la langue de chaque document.</p>
+    </section>
 
     <section data-langue="fr" id="voix">
       <h2>Voix française</h2>

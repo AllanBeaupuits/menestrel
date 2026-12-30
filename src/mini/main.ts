@@ -5,12 +5,14 @@ import { platform } from '#plateforme';
 import { coverOf, lastListened, listItems, pageOf, positionId, type Item } from '../library/library';
 import { allPositions } from '../reading/positions';
 import { EngineClient } from '../shared/engine-client';
-import { showLocalKeys } from '../shared/keys';
+import { t } from '../shared/i18n';
+import { translatePage } from '../shared/page';
 import { isRunning, type FromEngine } from '../shared/protocol';
 import { loadSettings } from '../shared/settings';
-import { duration, whereIs, type Moment } from '../shared/timeline';
+import { timeLeft, whereIs, type Moment } from '../shared/timeline';
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+translatePage(() => void render());
 const desktop = platform.desktop!;
 const engine = new EngineClient(follow, () => {
   follow(null);
@@ -37,18 +39,22 @@ async function render(): Promise<void> {
 
   const running = Boolean(state && isRunning(state.status));
   document.body.classList.toggle('joue', running);
-  $('#lire').ariaLabel = $('#lire').title = running ? 'Pause' : 'Reprendre';
+  $('#lire').ariaLabel = $('#lire').title = running ? 'Pause' : t('Reprendre', 'Resume');
   for (const id of ['#precedente', '#suivante']) $<HTMLButtonElement>(id).disabled = !state;
   $<HTMLButtonElement>('#lire').disabled = !item;
-  $('#revenir').ariaLabel = $('#revenir').title = !item ? 'Ouvrir la bibliothèque' : item.kind === 'pdf' ? 'Revenir au PDF' : 'Revenir au livre';
+  $('#revenir').ariaLabel = $('#revenir').title = !item
+    ? t('Ouvrir la bibliothèque', 'Open the library')
+    : item.kind === 'pdf' ? t('Revenir au PDF', 'Back to the PDF') : t('Revenir au livre', 'Back to the book');
 
   const ended = state?.status === 'ended';
-  $('#phrase mark').textContent = !moment ? 'Ouvre un document et lance l’écoute : elle continuera ici.' : ended ? 'Lecture terminée' : (state?.message ?? moment.phrase);
+  $('#phrase mark').textContent = !moment
+    ? t('Ouvre un document et lance l’écoute : elle continuera ici.', 'Open a document and start listening: it will continue here.')
+    : ended ? t('Lecture terminée', 'Finished') : (state?.message ?? moment.phrase);
   const left = moment && !ended ? (moment.chapterLeft ?? moment.left) / rate : 0;
-  $('#ou').textContent = !left ? '' : left < 30 ? 'Presque fini' : `Encore ${duration(left)}`;
+  $('#ou').textContent = !left ? '' : left < 30 ? t('Presque fini', 'Almost done') : timeLeft(left);
   $('#ou').title = left ? whereIs(moment!, rate) : '';
   $('.avancee i').style.width = `${(moment?.share ?? 0) * 100}%`;
-  document.title = item?.title ?? 'Mini-lecteur';
+  document.title = item?.title ?? t('Mini-lecteur', 'Mini player');
   await showCover();
 }
 
@@ -96,7 +102,6 @@ platform.onWrite('settings', async () => {
 // Un document ajouté, retiré ou écouté depuis la fenêtre principale.
 for (const key of ['books', 'positions']) platform.onWrite(key, () => !state && void render());
 
-showLocalKeys();
 ({ rate } = await loadSettings());
 await render();
 await engine.join(true);

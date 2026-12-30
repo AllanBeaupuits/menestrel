@@ -1,6 +1,7 @@
 // chrome.mimeHandler (Chrome 151) : l'extension reçoit les PDF à la place du lecteur intégré.
 // https://developer.chrome.com/docs/extensions/reference/api/mimeHandler
 
+import { t } from '../shared/i18n';
 import type { OpenedFile } from './types';
 
 interface StreamInfo {
@@ -19,10 +20,12 @@ interface MimeHandler {
 export const mimeHandler = (chrome as unknown as { mimeHandler?: MimeHandler }).mimeHandler;
 
 export async function openPdf(): Promise<OpenedFile> {
-  if (!mimeHandler) throw new Error('Cette version de Chrome est trop ancienne : il faut Chrome 151 ou plus récent.');
+  if (!mimeHandler) {
+    throw new Error(t('Cette version de Chrome est trop ancienne : il faut Chrome 151 ou plus récent.', 'This version of Chrome is too old: you need Chrome 151 or later.'));
+  }
   const info = await mimeHandler.getStreamInfo();
   const response = await fetch(info.streamUrl);
-  if (!response.ok) throw new Error('Le PDF n’a pas pu être lu.');
+  if (!response.ok) throw new Error(t('Le PDF n’a pas pu être lu.', 'The PDF could not be read.'));
   return { name: nameOf(info), data: await response.arrayBuffer() };
 }
 

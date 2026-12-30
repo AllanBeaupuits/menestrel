@@ -1,6 +1,7 @@
 // Les seules actions que les pages de l'application peuvent demander à l'ordinateur.
 // Écrites dans app/pont.ts, elles arrivent aux pages sous le nom `window.pont`.
 
+import type { Language } from '../shared/i18n';
 import type { Desktop, EngineLink, OpenedFile, PageLink } from './types';
 
 export interface Bridge extends Desktop {
@@ -11,6 +12,8 @@ export interface Bridge extends Desktop {
   connectEngine(): EngineLink;
   onPage(run: (link: PageLink) => void): void;
   onToggle(run: () => void): void;
+  /** Change la langue des menus, et la garde pour le prochain démarrage. */
+  showLanguage(language: Language): void;
 }
 
 declare global {

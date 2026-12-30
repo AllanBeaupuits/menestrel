@@ -1,5 +1,6 @@
 import { InvalidPDFException, PasswordException } from 'pdfjs-dist';
 import { BookError } from '../book/epub';
+import { t } from '../shared/i18n';
 import { loadPdf } from './document';
 
 /** Ce que la bibliothèque montre d'un PDF : son nombre de pages, et la première en image. */
@@ -15,7 +16,9 @@ export async function describePdf(bytes: Uint8Array): Promise<{ pages: number; c
     return { pages: pdf.numPages, cover: await new Promise((done) => canvas.toBlob(done)) };
   } catch (error) {
     if (error instanceof PasswordException) return { pages: 0, cover: null };
-    if (error instanceof InvalidPDFException) throw new BookError('Ce fichier est incomplet ou abîmé. Essaie de le télécharger à nouveau.');
+    if (error instanceof InvalidPDFException) {
+      throw new BookError(t('Ce fichier est incomplet ou abîmé. Essaie de le télécharger à nouveau.', 'This file is incomplete or damaged. Try downloading it again.'));
+    }
     throw error;
   } finally {
     void task.destroy();

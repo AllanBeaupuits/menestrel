@@ -2,6 +2,7 @@
 
 import { app, BrowserWindow, nativeTheme, screen, type BrowserWindowConstructorOptions } from 'electron';
 import { join } from 'node:path';
+import { t } from '../src/shared/i18n';
 import { PAGES } from './pages';
 
 const mac = process.platform === 'darwin';
@@ -82,7 +83,7 @@ export function showMini(): void {
   mini = open(
     {
       name: 'mini',
-      title: 'Mini-lecteur',
+      title: t('Mini-lecteur', 'Mini player'),
       ...MINI,
       x: x + width - MINI.width - 24,
       y: y + height - MINI.height - 24,

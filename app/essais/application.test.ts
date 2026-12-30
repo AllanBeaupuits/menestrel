@@ -254,6 +254,32 @@ it('montre le mini-lecteur, même sans écoute', async () => {
   await ready();
 });
 
+it('passe en anglais, mini-lecteur compris, et y reste après un redémarrage', { timeout: 2 * LAUNCH }, async () => {
+  await reader.click('#mini');
+  const mini = await page('mini.html');
+  await reader.click('#reglages');
+  await reader.selectOption('#interface', 'en');
+  await reader.locator('h1', { hasText: 'Settings' }).waitFor();
+  await mini.locator('#precedente[title^="Previous sentence"]').waitFor();
+  await clickAndClose(mini, '#fermer');
+  await reader.locator('#retour', { hasText: 'Back' }).click();
+  await ready();
+  expect(await reader.textContent('#lire')).toContain('Listen');
+
+  await quit();
+  // Ce que l'application relit avant d'ouvrir une page, pour ses menus.
+  expect(await readFile(join(inFolder('profil'), 'langue'), 'utf8')).toBe('en');
+  await launch();
+  // La fenêtre a son titre avant que la page soit traduite.
+  await reader.locator('h1', { hasText: 'My library' }).waitFor();
+  await reader.click('#reglages');
+  await reader.selectOption('#interface', 'fr');
+  await reader.locator('h1', { hasText: 'Réglages' }).waitFor();
+  await reader.click('#retour');
+  await reader.click('article:has-text("Around the Moon") a');
+  await ready();
+});
+
 /** Hugging Face n'est pas joignable partout. Sur GitHub, il l'est, et cet essai compte. */
 const online = process.env.CI || (await fetch('https://huggingface.co', { method: 'HEAD' }).then((r) => r.ok, () => false));
 

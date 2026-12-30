@@ -2,6 +2,7 @@ import { platform } from '#plateforme';
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { openItem, positionId } from '../library/library';
 import { $, ReadingControls } from '../reading/controls';
+import { t } from '../shared/i18n';
 import { extractPages } from '../text/extract';
 import { buildDocument } from '../text/layout';
 import { Marker } from './marker';
@@ -29,8 +30,8 @@ try {
   if (platform.chromeViewer) platform.chromeViewer.open();
   else {
     const broken = error instanceof Error && error.name === 'InvalidPDFException';
-    const message = broken ? 'Ce fichier est abîmé, ou ce n’est pas un PDF.' : error instanceof Error ? error.message : String(error);
-    controls.notify(message, 'Ma bibliothèque', () => location.assign('livres.html'));
+    const message = broken ? t('Ce fichier est abîmé, ou ce n’est pas un PDF.', 'This file is damaged, or is not a PDF.') : error instanceof Error ? error.message : String(error);
+    controls.notify(message, t('Ma bibliothèque', 'My library'), () => location.assign('livres.html'));
   }
 }
 
@@ -39,7 +40,7 @@ async function opened() {
   const id = new URLSearchParams(location.search).get('id');
   if (id) {
     const found = await openItem(id);
-    if (!found) throw new Error('Ce PDF n’est plus dans ta bibliothèque.');
+    if (!found) throw new Error(t('Ce PDF n’est plus dans ta bibliothèque.', 'This PDF is no longer in your library.'));
     const { item, bytes } = found;
     return { title: item.title, name: `${item.title}.pdf`, data: bytes, id: positionId(item) };
   }
@@ -50,7 +51,7 @@ async function opened() {
 async function prepareText(title: string, id = view.pdf.fingerprints[0] ?? title): Promise<void> {
   const total = view.pdf.numPages;
   const pages = await extractPages(view.pdf, (done) => {
-    if (total > 40) controls.say(`Lecture du texte, page ${done} sur ${total}`);
+    if (total > 40) controls.say(t(`Lecture du texte, page ${done} sur ${total}`, `Reading the text, page ${done} of ${total}`));
   });
   let doc = buildDocument(pages, controls.settings.clean);
   const marker = new Marker(view, pages, doc);
@@ -59,7 +60,7 @@ async function prepareText(title: string, id = view.pdf.fingerprints[0] ?? title
   const found = await controls.open({
     id,
     title,
-    name: 'Ce PDF',
+    name: t('Ce PDF', 'This PDF'),
     surface: marker,
     build: ({ clean }) => {
       doc = buildDocument(pages, clean);
@@ -67,9 +68,11 @@ async function prepareText(title: string, id = view.pdf.fingerprints[0] ?? title
       return doc;
     },
   });
-  if (!found) controls.notify('Ce PDF ne contient pas de texte : c’est sans doute un document scanné.');
+  if (!found) controls.notify(t('Ce PDF ne contient pas de texte : c’est sans doute un document scanné.', 'This PDF contains no text: it is probably a scanned document.'));
   else if (unreadable > 0.2 * doc.text.length) {
-    controls.notify('Le texte de ce PDF est codé d’une façon illisible : la lecture risque d’être incompréhensible.');
+    controls.notify(
+      t('Le texte de ce PDF est codé d’une façon illisible : la lecture risque d’être incompréhensible.', 'The text of this PDF is encoded in an unreadable way: it may not make sense when read aloud.'),
+    );
   }
 }
 
@@ -95,7 +98,10 @@ pageInput.onchange = () => {
   container.focus();
 };
 
-view.bus.on('scalechanging', ({ scale }: { scale: number }) => ($('zoom').textContent = `${Math.round(scale * 100)} %`));
+view.bus.on('scalechanging', ({ scale }: { scale: number }) => {
+  const percent = Math.round(scale * 100);
+  $('zoom').textContent = t(`${percent} %`, `${percent}%`);
+});
 const zoomIn = () => view.viewer.increaseScale();
 const zoomOut = () => view.viewer.decreaseScale();
 const fitWidth = () => (view.viewer.currentScaleValue = 'page-width');
@@ -135,8 +141,8 @@ $('recherche').onsubmit = (event) => {
   event.preventDefault();
   view.find(query.value, { again: true });
 };
-const showMatches = ({ matchesCount }: { matchesCount: { current: number; total: number } }) => {
-  $('resultats').textContent = !query.value ? '' : matchesCount.total ? `${matchesCount.current} sur ${matchesCount.total}` : 'Aucun résultat';
+const showMatches = ({ matchesCount: { current, total } }: { matchesCount: { current: number; total: number } }) => {
+  $('resultats').textContent = !query.value ? '' : total ? t(`${current} sur ${total}`, `${current} of ${total}`) : t('Aucun résultat', 'No results');
 };
 view.bus.on('updatefindmatchescount', showMatches);
 view.bus.on('updatefindcontrolstate', showMatches);
@@ -153,5 +159,5 @@ addEventListener('keydown', (event) => {
 });
 
 function offerPrint(): void {
-  controls.notify('L’impression se fait depuis le lecteur de Chrome.', 'L’ouvrir', openNative);
+  controls.notify(t('L’impression se fait depuis le lecteur de Chrome.', 'Printing is done from Chrome’s own viewer.'), t('L’ouvrir', 'Open it'), openNative);
 }

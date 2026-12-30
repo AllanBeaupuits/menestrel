@@ -3,8 +3,9 @@
 
 import { platform } from '#plateforme';
 import { EngineClient } from '../shared/engine-client';
-import { showLocalKeys } from '../shared/keys';
+import { language, t } from '../shared/i18n';
 import { isInstalled, listVoices, voiceLabel } from '../shared/models';
+import { translatePage } from '../shared/page';
 import { isRunning, type FromEngine, type Lang } from '../shared/protocol';
 import { loadSettings, saveSettings, type Settings } from '../shared/settings';
 import { duration, Timeline, whereIs, type Outline, type Place } from '../shared/timeline';
@@ -51,6 +52,8 @@ export class ReadingControls {
    */
   static async create(container: HTMLElement, textSelector: string): Promise<ReadingControls> {
     const controls = new ReadingControls(container);
+    // Avant d'attendre quoi que ce soit : la page n'est pas encore affichée.
+    translatePage(() => controls.#translate());
     controls.#settings = await loadSettings();
     controls.#wire(textSelector);
     return controls;
@@ -72,7 +75,7 @@ export class ReadingControls {
     $<HTMLSelectElement>('langue').value = this.#lang;
     this.#split();
     if (!this.#sentences.length) {
-      this.say('Pas de texte à lire');
+      this.say(t('Pas de texte à lire', 'No text to read'));
       return false;
     }
     if (kept && !kept.done) {
@@ -143,8 +146,14 @@ export class ReadingControls {
     const heard = await platform.detectLanguage(sample);
     const found = heard?.sure ? heard.language : declared || heard?.language;
     if (found === 'en' || found === 'fr' || !found || found === 'un') return found === 'en' ? 'en' : 'fr';
-    const name = new Intl.DisplayNames('fr', { type: 'language' }).of(found);
-    this.notify(`${this.#readable!.name} semble être en ${name}. La voix ne parle que français et anglais : elle le prononcera mal.`);
+    const spoken = new Intl.DisplayNames(language, { type: 'language' }).of(found);
+    const { name } = this.#readable!;
+    this.notify(
+      t(
+        `${name} semble être en ${spoken}. La voix ne parle que français et anglais : elle le prononcera mal.`,
+        `${name} seems to be in ${spoken}. The voice only speaks French and English, so it will mispronounce it.`,
+      ),
+    );
     return 'fr';
   }
 
@@ -177,7 +186,7 @@ export class ReadingControls {
         })
         .catch((error) => {
           this.#release();
-          this.notify(`Le moteur vocal n’a pas pu démarrer. ${error instanceof Error ? error.message : ''}`);
+          this.notify(`${t('Le moteur vocal n’a pas pu démarrer.', 'The voice engine could not start.')} ${error instanceof Error ? error.message : ''}`);
         });
     }
     this.notify('');
@@ -231,7 +240,7 @@ export class ReadingControls {
     if (this.#state === 'error') {
       this.#active = false;
       this.#state = 'paused';
-      this.notify(next.message ?? 'La lecture s’est arrêtée.');
+      this.notify(next.message ?? t('La lecture s’est arrêtée.', 'Playback stopped.'));
     } else {
       this.notify(next.message ?? '');
     }
@@ -281,7 +290,9 @@ export class ReadingControls {
     const started = this.#active || this.#index > 0;
     document.body.classList.toggle('joue', running);
     document.body.classList.toggle('ecoute', this.#active);
-    $('lire').querySelector('span')!.textContent = running ? 'Pause' : ended ? 'Réécouter' : started ? 'Reprendre' : 'Écouter';
+    $('lire').querySelector('span')!.textContent = running
+      ? 'Pause'
+      : ended ? t('Réécouter', 'Listen again') : started ? t('Reprendre', 'Resume') : t('Écouter', 'Listen');
     const track = $<HTMLInputElement>('piste');
     track.value = String(this.#index);
     this.#fillTrack(this.#index);
@@ -289,7 +300,8 @@ export class ReadingControls {
     if (sentence && this.#readable) {
       const moment = this.#timeline.at(this.#index);
       const { rate } = this.#settings;
-      this.say(ended ? 'Lecture terminée' : started ? whereIs(moment, rate) : `${duration(moment.left / rate)} d’écoute`);
+      const time = duration(moment.left / rate);
+      this.say(ended ? t('Lecture terminée', 'Finished') : started ? whereIs(moment, rate) : t(`${time} d’écoute`, `${time} of listening`));
       track.setAttribute('aria-valuetext', moment.place);
     }
     const key = this.#active && !ended ? this.#index : -1;
@@ -311,6 +323,19 @@ export class ReadingControls {
     $('suivre').hidden = !sentence || !surface || surface.following || surface.isVisible(sentence);
   }
 
+  /** La langue de l'interface a changé pendant que ce document était ouvert. */
+  #translate(): void {
+    this.#fillRates();
+    if (!this.#readable) return;
+    void this.#fillVoices();
+    this.#render();
+  }
+
+  #fillRates(): void {
+    const { rate } = this.#settings;
+    $('vitesse').replaceChildren(...RATES.map((r) => new Option(`${r.toLocaleString(language)}×`, String(r), false, r === rate)));
+  }
+
   async #fillVoices(): Promise<void> {
     const select = $<HTMLSelectElement>('voix');
     const wanted = this.#settings.voices[this.#lang];
@@ -326,7 +351,6 @@ export class ReadingControls {
   // -------------------------------------------------------------- Commandes
 
   #wire(textSelector: string): void {
-    showLocalKeys();
     $('lire').onclick = () => this.toggle();
     $('precedente').onclick = () => this.#jump(this.#index - 1);
     $('suivante').onclick = () => this.#jump(this.#index + 1);
@@ -334,7 +358,8 @@ export class ReadingControls {
     track.onchange = () => this.#jump(Number(track.value));
     track.oninput = () => {
       this.#fillTrack(Number(track.value));
-      this.say(`Aller à : ${this.#timeline.at(Number(track.value)).place}`);
+      const { place } = this.#timeline.at(Number(track.value));
+      this.say(t(`Aller à : ${place}`, `Go to: ${place}`));
     };
     $('suivre').onclick = () => {
       const sentence = this.#sentences[this.#index];
@@ -345,9 +370,7 @@ export class ReadingControls {
     };
 
     const rate = $<HTMLSelectElement>('vitesse');
-    rate.replaceChildren(
-      ...RATES.map((r) => new Option(`${String(r).replace('.', ',')}×`, String(r), false, r === this.#settings.rate)),
-    );
+    this.#fillRates();
     rate.onchange = async () => {
       this.#engine.send({ type: 'rate', rate: Number(rate.value) });
       this.#settings = await saveSettings({ rate: Number(rate.value) });

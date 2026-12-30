@@ -1,6 +1,7 @@
 import { platform } from '#plateforme';
 import { openItem, positionId } from '../library/library';
 import { $, ReadingControls } from '../reading/controls';
+import { t } from '../shared/i18n';
 import { BookError, Epub } from './epub';
 import { BookView } from './render';
 import { BookSurface } from './surface';
@@ -16,13 +17,14 @@ try {
   await open(new URLSearchParams(location.search).get('id') ?? '');
 } catch (error) {
   if (!(error instanceof BookError)) console.error(error);
-  controls.notify(error instanceof BookError ? error.message : 'Ce livre n’a pas pu être ouvert.', 'Ma bibliothèque', () => location.assign('livres.html'));
+  const message = error instanceof BookError ? error.message : t('Ce livre n’a pas pu être ouvert.', 'This book could not be opened.');
+  controls.notify(message, t('Ma bibliothèque', 'My library'), () => location.assign('livres.html'));
 }
 
 async function open(id: string): Promise<void> {
-  controls.say('Ouverture du livre…');
+  controls.say(t('Ouverture du livre…', 'Opening the book…'));
   const found = await openItem(id);
-  if (!found) throw new BookError('Ce livre n’est plus dans ta bibliothèque.');
+  if (!found) throw new BookError(t('Ce livre n’est plus dans ta bibliothèque.', 'This book is no longer in your library.'));
   const epub = Epub.open(found.bytes);
   document.title = epub.title;
   $('titre').textContent = epub.title;
@@ -35,7 +37,7 @@ async function open(id: string): Promise<void> {
   const readable = await controls.open({
     id: positionId(found.item),
     title: epub.title,
-    name: 'Ce livre',
+    name: t('Ce livre', 'This book'),
     declared: epub.language,
     surface: shown,
     build: (settings) => {
@@ -44,7 +46,7 @@ async function open(id: string): Promise<void> {
       return text;
     },
   });
-  if (!readable) controls.notify('Ce livre ne contient que des images : il n’y a pas de texte à lire.');
+  if (!readable) controls.notify(t('Ce livre ne contient que des images : il n’y a pas de texte à lire.', 'This book contains only images: there is no text to read.'));
   container.focus();
   // Suivre un lien du livre, c'est vouloir regarder ailleurs.
   $('livre').addEventListener('lien', () => controls.stopFollowing());

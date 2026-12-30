@@ -1,6 +1,7 @@
 // Les fichiers des voix : installation, stockage dans le navigateur, catalogue des timbres.
 // Rien de tout cela n'est dans le dépôt : la voix française est sous licence CC BY-NC.
 
+import { t } from './i18n';
 import type { Lang } from './protocol';
 
 const HUB = 'https://huggingface.co/gradium';
@@ -38,7 +39,7 @@ export async function open(lang: Lang) {
   const urls: string[] = [];
   const read = async (part: Part) => {
     const hit = await cache.match(keyOf(lang, part));
-    if (!hit) throw new Error('La voix n’est pas installée.');
+    if (!hit) throw new Error(t('La voix n’est pas installée.', 'The voice is not installed.'));
     const url = URL.createObjectURL(await hit.blob());
     urls.push(url);
     return url;
@@ -54,8 +55,10 @@ export async function install(lang: Lang, onProgress: (loaded: number, total: nu
     const file = `${MODELS[lang]}/${FILES[part]}`;
     // La version 0.1.0 laissait phonon-tts ranger la voix anglaise dans son propre cache.
     const response = (await caches.match(file)) ?? (await fetch(file, { credentials: 'omit' }).catch(() => null));
-    if (!response) throw new Error('Impossible de télécharger la voix. Vérifie ta connexion, puis réessaie.');
-    if (!response.ok || !response.body) throw new Error(`Le site qui héberge la voix a répondu par une erreur ${response.status}.`);
+    if (!response) throw new Error(t('Impossible de télécharger la voix. Vérifie ta connexion, puis réessaie.', 'The voice could not be downloaded. Check your connection, then try again.'));
+    if (!response.ok || !response.body) {
+      throw new Error(t(`Le site qui héberge la voix a répondu par une erreur ${response.status}.`, `The site hosting the voice replied with error ${response.status}.`));
+    };
     const total = Number(response.headers.get('content-length')) || 0;
     const chunks: BlobPart[] = [];
     let loaded = 0;
@@ -78,7 +81,9 @@ export type VoiceFiles = Partial<Record<Part, Blob>>;
  */
 export async function importFiles(lang: Lang, files: Iterable<File>, found: VoiceFiles): Promise<Part[]> {
   for (const file of files) {
-    if (/\.(?:crdownload|part|download)$/i.test(file.name)) throw new Error('Un fichier est encore en cours de téléchargement. Attends qu’il soit complet.');
+    if (/\.(?:crdownload|part|download)$/i.test(file.name)) {
+      throw new Error(t('Un fichier est encore en cours de téléchargement. Attends qu’il soit complet.', 'One file is still downloading. Wait until it is complete.'));
+    }
     const part = await identify(file);
     if (part) found[part] = file;
   }
@@ -104,7 +109,9 @@ async function identify(file: Blob): Promise<Part | null> {
 
 async function save(lang: Lang, found: Record<Part, Blob>): Promise<void> {
   for (const part of PARTS) {
-    if ((await identify(found[part])) !== part) throw new Error(`Le fichier ${FILES[part]} est incomplet ou illisible.`);
+    if ((await identify(found[part])) !== part) {
+      throw new Error(t(`Le fichier ${FILES[part]} est incomplet ou illisible.`, `The file ${FILES[part]} is incomplete or unreadable.`));
+    }
   }
   const cache = await store();
   for (const part of PARTS) await cache.put(keyOf(lang, part), new Response(found[part]));
@@ -118,11 +125,15 @@ export interface Voice {
   gender: string;
 }
 
-const GENDER: Record<string, string> = { female: 'femme', male: 'homme' };
-const ACCENT: Record<string, string> = { 'en-us': 'États-Unis', 'en-gb': 'Royaume-Uni', 'fr-ca': 'Québec' };
+const GENDER: Record<string, [string, string]> = { female: ['femme', 'female'], male: ['homme', 'male'] };
+const ACCENT: Record<string, [string, string]> = {
+  'en-us': ['États-Unis', 'United States'],
+  'en-gb': ['Royaume-Uni', 'United Kingdom'],
+  'fr-ca': ['Québec', 'Quebec'],
+};
 
 /** « Augustin, homme », « Freya, femme, Royaume-Uni ». */
-export const voiceLabel = (v: Voice) => [v.name, GENDER[v.gender], ACCENT[v.locale]].filter(Boolean).join(', ');
+export const voiceLabel = (v: Voice) => [v.name, ...[GENDER[v.gender], ACCENT[v.locale]].flatMap((words) => (words ? t(...words) : []))].join(', ');
 
 const WEEK = 7 * 24 * 3600 * 1000;
 
@@ -139,7 +150,7 @@ export async function listVoices(lang: Lang): Promise<Voice[]> {
       await cache.put(url, fresh.clone());
       kept = fresh;
     } catch {
-      if (!kept) throw new Error('Impossible de charger la liste des voix. Vérifie ta connexion.');
+      if (!kept) throw new Error(t('Impossible de charger la liste des voix. Vérifie ta connexion.', 'The list of voices could not be loaded. Check your connection.'));
     }
   }
   return parseVoices(await kept.text()).filter((v) => v.language === lang);
@@ -168,7 +179,9 @@ export async function voiceBytes(voice: Voice): Promise<ArrayBuffer> {
   const kept = await cache.match(url);
   if (kept) return kept.arrayBuffer();
   const response = await fetch(url).catch(() => null);
-  if (!response?.ok) throw new Error(`Impossible de télécharger la voix ${voice.name}. Vérifie ta connexion.`);
+  if (!response?.ok) {
+    throw new Error(t(`Impossible de télécharger la voix ${voice.name}. Vérifie ta connexion.`, `The voice ${voice.name} could not be downloaded. Check your connection.`));
+  }
   const bytes = await response.arrayBuffer();
   await cache.put(url, new Response(bytes.slice(0)));
   return bytes;

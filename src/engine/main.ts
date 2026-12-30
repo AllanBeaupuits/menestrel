@@ -1,9 +1,12 @@
 import { platform } from '#plateforme';
 import type { PageLink } from '../plateforme/types';
+import { translatePage } from '../shared/page';
 import type { FromEngine, ToEngine } from '../shared/protocol';
 import { Player } from './player';
 import { VoiceModel } from './voice';
 
+// Rien n'est affiché ici, mais les messages du moteur le sont dans les autres pages.
+translatePage();
 const model = new VoiceModel();
 let player: Player | null = null;
 /** La page qui a lancé l'écoute. */

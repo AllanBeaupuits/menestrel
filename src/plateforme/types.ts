@@ -1,6 +1,7 @@
 // Ce que les pages demandent à ce qui les entoure : Chrome pour l'extension, Electron pour
 // l'application Ménestrel. Aucune autre partie du code n'appelle l'un ou l'autre directement.
 
+import type { Language } from '../shared/i18n';
 import type { FromEngine, ToEngine } from '../shared/protocol';
 
 /** Un fil entre deux pages. */
@@ -45,6 +46,8 @@ export interface Platform {
   /** La langue d'un texte, comme « fr ». `sure` : on peut la croire plutôt que le document. */
   detectLanguage(text: string): Promise<{ language: string; sure: boolean } | null>;
   openSettings(): void;
+  /** Change la langue de ce qui n'est pas dans une page : les menus, ou l'infobulle de l'icône. */
+  showLanguage(language: Language): void;
 
   /**
    * Toutes les pages se succèdent dans une même fenêtre : c'est l'application. La bibliothèque y

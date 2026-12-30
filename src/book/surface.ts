@@ -1,4 +1,5 @@
 import type { Surface } from '../reading/surface';
+import { t } from '../shared/i18n';
 import type { Sentence } from '../text/sentences';
 import type { TocEntry } from './epub';
 import type { BookText, BookView, TextRun } from './render';
@@ -65,7 +66,8 @@ export class BookSurface implements Surface {
   placeOf({ start }: Sentence): string {
     const place = this.placeAt(start);
     if (place) return place.entry.label;
-    return this.#places.length ? 'Début' : `${Math.round((start / this.#length) * 100)} %`;
+    const percent = Math.round((start / this.#length) * 100);
+    return this.#places.length ? t('Début', 'Beginning') : t(`${percent} %`, `${percent}%`);
   }
 
   #ranges(sentence: Sentence): Range[] {

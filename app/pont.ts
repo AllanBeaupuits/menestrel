@@ -22,6 +22,7 @@ const bridge: Bridge = {
   },
   onPage: (run) => ipcRenderer.on('page', ({ ports }) => run(linkOf(ports[0]!))),
   onToggle: (run) => ipcRenderer.on('ecouter', () => run()),
+  showLanguage: (language) => ipcRenderer.send('langue', language),
   showMini: () => ipcRenderer.send('mini'),
   showReader: (page, behind = false) => ipcRenderer.send('montrer', page, behind),
   addRecent(file) {

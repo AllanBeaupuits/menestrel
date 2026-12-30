@@ -34,6 +34,7 @@ npm run test:app  # l'essaie comme une personne, après npm run build:app
 ## Conventions
 
 - Les textes affichés, les commentaires et les messages de commit sont en français, le code en anglais.
+- Un texte affiché a toujours sa version anglaise : à côté du français avec `t('…', '…')` dans le code, dans `src/shared/english.ts` pour une page HTML. `npm test` signale celles qui manquent dans les pages.
 - Un commentaire explique pourquoi, pas ce que le code dit déjà.
 - L'extension et l'application doivent marcher toutes les deux après chaque modification.
 

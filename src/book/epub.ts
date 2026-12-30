@@ -1,6 +1,7 @@
 // Ouvre un EPUB : une archive zip qui contient des pages web, un ordre de lecture et un sommaire.
 
 import { unzipSync } from 'fflate';
+import { t } from '../shared/i18n';
 
 export interface Chapter {
   /** Chemin dans l'archive, pour résoudre ses liens et ses images. */
@@ -33,13 +34,13 @@ export class Epub {
 
   static open(bytes: Uint8Array): Epub {
     if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
-      throw new BookError('Ce fichier n’est pas un EPUB. Les formats Kindle (AZW, MOBI) ne sont pas pris en charge.');
+      throw new BookError(t('Ce fichier n’est pas un EPUB. Les formats Kindle (AZW, MOBI) ne sont pas pris en charge.', 'This file is not an EPUB. Kindle formats (AZW, MOBI) are not supported.'));
     }
     let files: Files;
     try {
       files = unzipSync(bytes);
     } catch {
-      throw new BookError('Ce fichier est incomplet ou abîmé. Essaie de le télécharger à nouveau.');
+      throw new BookError(t('Ce fichier est incomplet ou abîmé. Essaie de le télécharger à nouveau.', 'This file is incomplete or damaged. Try downloading it again.'));
     }
     return new Epub(files);
   }
@@ -49,10 +50,10 @@ export class Epub {
     const container = this.xml('META-INF/container.xml');
     const root = container && first(container, 'rootfile')?.getAttribute('full-path');
     const opf = root ? this.xml(root) : null;
-    if (!root || !opf) throw new BookError('Ce fichier est une archive, mais pas un livre EPUB.');
+    if (!root || !opf) throw new BookError(t('Ce fichier est une archive, mais pas un livre EPUB.', 'This file is an archive, but not an EPUB book.'));
 
     const text = (name: string) => first(opf, name)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-    this.title = text('title') || 'Livre sans titre';
+    this.title = text('title') || t('Livre sans titre', 'Untitled book');
     this.author = all(opf, 'creator').map((c) => c.textContent?.trim()).filter(Boolean).join(', ');
     this.language = text('language').slice(0, 2).toLowerCase();
 
@@ -63,7 +64,7 @@ export class Epub {
     this.chapters = all(opf, 'itemref')
       .map((ref) => ({ path: pathOf(items.get(ref.getAttribute('idref') ?? '')), linear: ref.getAttribute('linear') !== 'no' }))
       .filter(({ path }) => this.has(path));
-    if (!this.chapters.length) throw new BookError('Ce livre ne contient aucun chapitre lisible.');
+    if (!this.chapters.length) throw new BookError(t('Ce livre ne contient aucun chapitre lisible.', 'This book has no readable chapter.'));
 
     const properties = (name: string) =>
       [...items.values()].find((item) => item.getAttribute('properties')?.split(/\s+/).includes(name));
@@ -142,7 +143,9 @@ export class Epub {
           const algorithm = first(data, 'EncryptionMethod')?.getAttribute('Algorithm') ?? '';
           return !/idpf\.org\/2008\/embedding|ns\.adobe\.com\/pdf\/enc#RC/.test(algorithm);
         }));
-    if (locked) throw new BookError('Ce livre est protégé par un verrou numérique (DRM) : il ne peut pas s’ouvrir ici.');
+    if (locked) {
+      throw new BookError(t('Ce livre est protégé par un verrou numérique (DRM) : il ne peut pas s’ouvrir ici.', 'This book is protected by DRM and cannot be opened here.'));
+    }
   }
 
   /** Le sommaire des EPUB 3. */

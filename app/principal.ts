@@ -3,8 +3,10 @@
 import { app, BrowserWindow, ipcMain, protocol, session, shell } from 'electron';
 import { front, isReader, isShown, onLastClosed, show, showMini, toggle, webPreferences } from './fenetres';
 import { choose, inCommand, next, pageLeft, receive } from './fichiers';
+import { keepLanguage, recallLanguage } from './langue';
 import { setMenu } from './menus';
 import { PAGES, SCHEME, serve } from './pages';
+import { language } from '../src/shared/i18n';
 
 const mac = process.platform === 'darwin';
 /** Les noms donnés dans installateurs.mjs. Un Mac Apple peut faire tourner la version Intel. */
@@ -14,8 +16,10 @@ app.setName('Ménestrel');
 // Le même que dans installateurs.mjs : Windows y rattache les documents récents et le nom affiché
 // pendant l'écoute.
 app.setAppUserModelId('io.github.allanbeaupuits.menestrel');
-// Pour les textes que Chrome écrit lui-même, comme « Choisir les fichiers ».
-app.commandLine.appendSwitch('lang', 'fr');
+recallLanguage();
+// Pour les textes que Chrome écrit lui-même, comme « Choisir les fichiers ». Il ne la relit qu'au
+// démarrage.
+app.commandLine.appendSwitch('lang', language);
 protocol.registerSchemesAsPrivileged([SCHEME]);
 
 // -------------------------------------------------------------- Moteur vocal
@@ -50,6 +54,10 @@ ipcMain.handle('fichier', next);
 ipcMain.handle('version', () => ({ version: app.getVersion(), installer }));
 ipcMain.on('recent', (_event, path: string) => app.addRecentDocument(path));
 ipcMain.on('mini', showMini);
+ipcMain.on('langue', (_event, chosen: unknown) => {
+  keepLanguage(chosen);
+  showMenu();
+});
 ipcMain.on('montrer', (_event, page: string, behind: boolean) => {
   // Déjà affichée : la recharger ferait perdre l'endroit regardé.
   if (!behind && isShown(page)) front();
@@ -75,6 +83,17 @@ app.on('web-contents-created', (_created, contents) => {
 const showLibrary = () => show('livres.html');
 const openFiles = (paths: string[]) => (paths.length ? receive(paths, showLibrary) : front());
 const given = inCommand(process.argv.slice(1));
+const showMenu = () =>
+  setMenu({
+    choose: async () => {
+      const paths = await choose();
+      if (paths.length) openFiles(paths);
+    },
+    showLibrary,
+    showSettings: () => show('reglages.html'),
+    showMini,
+    toggle,
+  });
 
 if (!app.requestSingleInstanceLock({ given })) app.quit();
 else {
@@ -95,16 +114,7 @@ else {
     // Sinon, il télécharge ses dictionnaires chez Google au premier lancement.
     defaultSession.setSpellCheckerEnabled(false);
     if (!mac) defaultSession.setSpellCheckerLanguages([]);
-    setMenu({
-      choose: async () => {
-        const paths = await choose();
-        if (paths.length) openFiles(paths);
-      },
-      showLibrary,
-      showSettings: () => show('reglages.html'),
-      showMini,
-      toggle,
-    });
+    showMenu();
     showLibrary();
     started = true;
   });

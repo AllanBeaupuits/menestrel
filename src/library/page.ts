@@ -1,7 +1,9 @@
 import { platform } from '#plateforme';
 import { allPositions, type Position } from '../reading/positions';
+import { t } from '../shared/i18n';
+import { translatePage } from '../shared/page';
 import { loadSettings } from '../shared/settings';
-import { duration } from '../shared/timeline';
+import { timeLeft } from '../shared/timeline';
 import { offerActions } from './actions';
 import { addFiles } from './add';
 import { Desk } from './desk';
@@ -21,6 +23,7 @@ export interface Shelf {
   notify(text: string): void;
   refresh(): Promise<void>;
 }
+translatePage(() => void show());
 const shelf: Shelf = { items: [], positions: {}, rate: 1, cards: new Map(), picture, withdraw, notify, refresh: show };
 const covers = new Map<string, string>();
 const desk = platform.oneWindow ? new Desk(shelf) : null;
@@ -63,14 +66,14 @@ function picture({ id, title }: Item): HTMLElement {
 }
 
 const subtitle = ({ kind, author, pages }: Item) =>
-  kind === 'livre' ? author : pages ? `PDF, ${pages} page${pages > 1 ? 's' : ''}` : 'PDF protégé';
+  kind === 'livre' ? author : pages ? `PDF, ${pages} page${pages > 1 ? 's' : ''}` : t('PDF protégé', 'Protected PDF');
 
 function progress(position: Position | undefined, rate: number): string {
-  if (!position) return 'Pas commencé';
-  if (position.done) return 'Terminé';
-  if (position.left !== undefined) return `Encore ${duration(position.left / rate)}`;
+  if (!position) return t('Pas commencé', 'Not started');
+  if (position.done) return t('Terminé', 'Finished');
+  if (position.left !== undefined) return timeLeft(position.left / rate);
   const percent = Math.round((position.share ?? 0) * 100);
-  return percent ? `${percent} % écouté` : 'Commencé';
+  return percent ? t(`${percent} % écouté`, `${percent}% listened`) : t('Commencé', 'Started');
 }
 
 async function withdraw(item: Item): Promise<void> {
@@ -108,7 +111,7 @@ async function takeOpened(): Promise<boolean> {
       added.push(...result.added);
       if (result.refused) refused.push(result.refused);
     } catch {
-      refused.push('Ce fichier n’a pas pu être lu. Il a peut-être été déplacé.');
+      refused.push(t('Ce fichier n’a pas pu être lu. Il a peut-être été déplacé.', 'This file could not be read. It may have been moved.'));
     }
   }
   if (!added.length && !refused.length) return false;

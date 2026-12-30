@@ -4,6 +4,7 @@
 import { app, dialog } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
+import { t } from '../src/shared/i18n';
 
 const waiting: string[] = [];
 /** La bibliothèque est en train de les ranger : la recharger lui ferait perdre celui en cours. */
@@ -24,7 +25,7 @@ export function receive(paths: string[], callLibrary: () => void): void {
 export async function choose(): Promise<string[]> {
   const { filePaths } = await dialog.showOpenDialog({
     properties: ['openFile', 'multiSelections'],
-    filters: [{ name: 'PDF et livres EPUB', extensions: ['pdf', 'epub'] }],
+    filters: [{ name: t('PDF et livres EPUB', 'PDFs and EPUB books'), extensions: ['pdf', 'epub'] }],
   });
   return filePaths;
 }
